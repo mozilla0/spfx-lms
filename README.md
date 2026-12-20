@@ -1,5 +1,7 @@
 # spfx-lms – Lernportal für SharePoint Online
 
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+
 Ein schlankes LMS auf Basis von SharePoint Online: Kurse, Pflichtschulungen mit Fristen, Quiz mit
 serverseitiger Bewertung, Zertifikate als PDF, Inhalte aus Microsoft 365 Learning Pathways und
 SCORM-Pakete über einen externen SCORM-Dienst.
@@ -276,3 +278,8 @@ fünf Pools. Import und Testablauf: [`demo/README.md`](demo/README.md).
 - Das Audit-Log wird erst in der Nacht ins unveränderliche Archiv exportiert; Einträge des laufenden
   Tages liegen bis dahin nur in Table Storage.
 - Mehrsprachigkeit: Texte liegen in `spfx/src/webparts/lernportal/loc/` (Deutsch CH als Standard).
+
+## Lizenz
+
+[MIT](LICENSE) – frei nutzbar, auch kommerziell, mit Hinweis auf das Copyright.
+Der Demo-Inhalt in [`demo/`](demo/) fällt ebenfalls unter diese Lizenz und darf angepasst werden.
