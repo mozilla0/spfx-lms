@@ -52,6 +52,29 @@ flowchart LR
 - **SCORM-Import** für Admins: Paket prüfen (`imsmanifest.xml`), Dienst wählen, als Lektion anlegen
 - **Auswertung** `GET /api/reports/completions` (JSON oder CSV) für Admins und Power BI
 
+## Mockup
+
+Entwurf der Oberfläche im SharePoint-Look mit Beispieldaten. Die gelben Labels zeigen, welches
+Webpart bzw. welche Datenquelle hinter einem Bereich steht; im echten Webpart gibt es sie nicht.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/startseite.png" alt="Startseite mit offenen Pflichtschulungen, Weiterlernen und Kurskatalog"><br><b>Startseite</b> – Pflichtschulungen, Weiterlernen, Katalog</td>
+    <td width="50%"><img src="docs/images/kursuebersicht.png" alt="Kursübersicht mit Lernzielen, Modulen und Fortschritt"><br><b>Kursübersicht</b> – Lernziele, Module, Fortschritt</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/kursplayer.png" alt="Kursplayer mit Video-Lektion und Kontrollfrage"><br><b>Kursplayer</b> – Video-Lektion mit Kontrollfrage</td>
+    <td><img src="docs/images/kursplayer-microsoft.png" alt="Kursplayer mit einer Lektion aus Microsoft 365 Learning Pathways"><br><b>Microsoft-Lektion</b> – Playlist aus Learning Pathways</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/kursplayer-scorm.png" alt="Kursplayer mit eingebettetem SCORM-Training"><br><b>SCORM-Lektion</b> – Training im iframe des Dienstes</td>
+    <td><img src="docs/images/scorm-import.png" alt="Verwaltungsansicht für den Import eines SCORM-Pakets"><br><b>SCORM-Import</b> – Dienst wählen, Paket prüfen, als Lektion anlegen</td>
+  </tr>
+</table>
+
+> Die umgesetzte Version weicht im Detail ab: Navigation und Kopfbereich liefert SharePoint selbst,
+> das Webpart zeigt Start, Kurskatalog, Zertifikate und Verwaltung als eigene Reiter.
+
 ### Ansichten im Webpart
 
 ```mermaid
