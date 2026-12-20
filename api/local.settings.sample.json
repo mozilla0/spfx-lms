@@ -1,0 +1,31 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+
+    "LMS_TENANT_ID": "<Tenant-ID>",
+    "LMS_API_AUDIENCE": "api://lms-api",
+    "LMS_ADMIN_ROLE": "LMS.Admin",
+
+    "LMS_TABLES_CONNECTION": "UseDevelopmentStorage=true",
+
+    "LMS_SITE_ID": "<contoso.sharepoint.com,site-guid,web-guid>",
+    "LMS_PSEUDONYM_SECRET": "<zufälliger langer Wert aus Key Vault>",
+
+    "LMS_REMINDER_SENDER": "",
+    "LMS_PORTAL_URL": "https://contoso.sharepoint.com/sites/lernportal",
+
+    "SCORMCLOUD_APP_ID": "",
+    "SCORMCLOUD_SECRET_KEY": "",
+    "SCORMCLOUD_BASE_URL": "https://cloud.scorm.com/api/v2",
+    "SCORM_WEBHOOK_SECRET": "<zufälliger Wert>",
+
+    "OPENSCORM_BASE_URL": "",
+    "OPENSCORM_API_KEY": ""
+  },
+  "Host": {
+    "CORS": "https://contoso.sharepoint.com",
+    "CORSCredentials": false
+  }
+}

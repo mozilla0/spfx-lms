@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "lernportal-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/lernportal/LernportalWebPart.js",
+          "manifest": "./src/webparts/lernportal/LernportalWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "LernportalWebPartStrings": "lib/webparts/lernportal/loc/{locale}.js"
+  }
+}

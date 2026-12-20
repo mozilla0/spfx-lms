@@ -1,0 +1,21 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "spfx",
+    "environment": "spo",
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "Lernportal",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.23.5",
+    "sdksVersions": {},
+    "version": "1.24.2",
+    "libraryName": "spfx",
+    "libraryId": "75c92b7d-74bb-4712-a487-ca4fe92b3e80",
+    "packageManager": "npm",
+    "solutionShortDescription": "spfx description",
+    "skipFeatureDeployment": true
+  }
+}

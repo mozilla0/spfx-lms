@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-lms-client-side-solution",
+    "id": "75c92b7d-74bb-4712-a487-ca4fe92b3e80",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "Matthias Hummler",
+      "websiteUrl": "https://github.com/mozilla0/spfx-lms",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Lernportal (LMS) für SharePoint Online"
+      },
+      "longDescription": {
+        "default": "Lernportal mit Kursen, Pflichtschulungen, Quiz, Zertifikaten, Microsoft 365 Learning Pathways und SCORM über eine eigene Azure-Functions-API."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Lernportal",
+        "description": "Aktiviert das Lernportal-Webpart.",
+        "id": "70986384-3ea7-458d-a571-0987fd5b0af8",
+        "version": "1.0.0.0"
+      }
+    ],
+    "webApiPermissionRequests": [
+      {
+        "resource": "lms-api",
+        "scope": "user_impersonation"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-lms.sppkg"
+  }
+}

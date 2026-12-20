@@ -1,0 +1,32 @@
+{
+  "name": "spfx-lms-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LMS-API für das SharePoint-Lernportal (Azure Functions, Node 22)",
+  "type": "module",
+  "main": "dist/src/functions/*.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "clean": "rm -rf dist",
+    "prestart": "npm run clean && npm run build",
+    "start": "func start",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "dependencies": {
+    "@azure/data-tables": "^13.3.2",
+    "@azure/functions": "^4.17.1",
+    "@azure/identity": "^4.14.1",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "jose": "^6.3.1",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~5.9.3"
+  }
+}

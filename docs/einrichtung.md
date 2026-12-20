@@ -1,0 +1,94 @@
+# Einrichtung
+
+## 1. App-Registrierung für die API
+
+1. Entra ID › App-Registrierungen › Neu: **LMS-API** (einzelner Tenant).
+2. «Eine API verfügbar machen»: App-ID-URI `api://lms-api` setzen, Scope `user_impersonation` anlegen
+   (Admins und Benutzer dürfen zustimmen).
+3. App-Rolle `LMS.Admin` anlegen (zulässige Mitgliedstypen: Benutzer/Gruppen) und unter
+   Unternehmensanwendungen den Admins zuweisen.
+4. Im Manifest `requestedAccessTokenVersion` auf `2` setzen (empfohlen; v1 wird ebenfalls akzeptiert).
+
+## 2. Function App
+
+1. Function App anlegen: Linux, Node 22, Flex Consumption oder Consumption, Region Schweiz Nord.
+2. Systemzugewiesene Managed Identity aktivieren.
+3. App Settings gemäss [`api/local.settings.sample.json`](../api/local.settings.sample.json) setzen.
+   Secrets (`LMS_PSEUDONYM_SECRET`, `SCORMCLOUD_SECRET_KEY`, `SCORM_WEBHOOK_SECRET`) als Key-Vault-Referenzen.
+   Der Timer läuft um 05:15 in der Zeitzone der Function App. Wo der Plan `WEBSITE_TIME_ZONE` unterstützt,
+   `Europe/Zurich` (Linux) bzw. `W. Europe Standard Time` (Windows) setzen; sonst gilt UTC.
+4. CORS: nur `https://<tenant>.sharepoint.com`.
+5. Deployment: `cd api && npm ci && npm run build && func azure functionapp publish <name>`.
+
+### Graph-Berechtigungen der Managed Identity
+
+Managed Identities bekommen Application-Berechtigungen per PowerShell/Graph (nicht im Portal):
+
+| Berechtigung | Wofür |
+|---|---|
+| `Sites.Selected` | Listen lesen, SCORM-Lektionen anlegen (Recht pro Website, siehe Schritt 3) |
+| `GroupMember.Read.All` | Mitglieder der Pflichtgruppen |
+| `Mail.Send` (optional) | Erinnerungen; mit einer RBAC-for-Applications-Bereichsgrenze auf das Absenderpostfach beschränken |
+
+## 3. SharePoint-Listen
+
+```powershell
+./provisioning/New-LmsLists.ps1 -SiteUrl https://contoso.sharepoint.com/sites/lernportal `
+    -ClientId <PnP-App-ID> -Tenant contoso.onmicrosoft.com -CertificatePath ./pnp.pfx `
+    -ApiAppId <App-ID der Managed Identity> -WhatIf
+```
+
+Ohne `-WhatIf` ausführen, wenn die Vorschau stimmt. Das Script legt Kurse, Module, Lektionen und
+Quizfragen an, sperrt die Quizfragen für Lernende und erteilt der API `Sites.Selected` (write).
+
+Die Graph-Site-ID für `LMS_SITE_ID` erhältst du mit
+`GET https://graph.microsoft.com/v1.0/sites/contoso.sharepoint.com:/sites/lernportal?$select=id`.
+
+## 4. Webpart
+
+```bash
+cd spfx && npm ci && npm run build
+```
+
+1. `spfx/sharepoint/solution/spfx-lms.sppkg` in den App-Katalog laden
+   (`Add-PnPApp -Path ./spfx-lms.sppkg -Scope Tenant -Publish -Overwrite`).
+2. API-Zugriff genehmigen: SharePoint Admin Center › Erweitert › API-Zugriff › «lms-api / user_impersonation»
+   (oder `Approve-PnPTenantServicePrincipalPermissionRequest`).
+3. Webpart «Lernportal» auf einer Seite einfügen (am besten eine Seite mit Layout «Ganze Seite»)
+   und im Eigenschaftenbereich eintragen:
+   - API-Adresse: `https://<function-app>.azurewebsites.net/api`
+   - App-ID-URI: `api://lms-api`
+   - Website mit den Kurslisten: leer lassen, wenn die Listen auf derselben Website liegen
+
+## 5. Inhalte erfassen
+
+1. **Kurse:** Titel, Beschreibung, Lernziele (eins pro Zeile), Kategorie, Pflicht, Pflichtgruppen
+   (Objekt-IDs der Entra-Gruppen), Frist, Gültigkeit, Bestehensgrenze, Aktiv.
+2. **Module:** Kurs und Reihenfolge.
+3. **Lektionen:** Kurs, Modul, Reihenfolge, Typ und je nach Typ:
+   - Text: Inhalt
+   - Video: Einbettungs-URL (z. B. aus Stream «Teilen › Einbetten»)
+   - Seite / Datei: URL
+   - Quiz: Fragen in der Liste «Quizfragen», max. Versuche
+   - LP-Playlist: per `Import-LearningPathways.ps1`
+   - SCORM: per Import-Ansicht im Webpart (Rolle LMS-Admin)
+4. **Quizfragen:** Frage, Lektion, Antworten (eine pro Zeile), korrekte Nummern (z. B. `2` oder `1,3`).
+
+## 6. Learning Pathways
+
+```powershell
+./provisioning/Import-LearningPathways.ps1 -SiteUrl <url> -ClientId <id> -Tenant <tenant> `
+    -ManifestBaseUrl <Ordner mit playlists.json und assets.json> `
+    -PlaylistIds 'id1','id2' -CourseId 3 -ModuleId 7 -WhatIf
+```
+
+Das Script ist idempotent und kann regelmässig laufen. Viele Microsoft-Seiten lassen sich nicht
+einbetten; der Player bietet darum immer «In neuem Tab öffnen».
+
+## 7. SCORM Cloud
+
+1. App-ID und Secret Key in der SCORM-Cloud-Konsole erstellen und als App Settings hinterlegen.
+2. Webhook (Registration Postback) auf
+   `https://<function-app>.azurewebsites.net/api/scorm/webhook/scormcloud?secret=<SCORM_WEBHOOK_SECRET>` setzen.
+3. Datenschutz: SCORM Cloud läuft ausserhalb der Schweiz. Übermittelt werden nur Pseudonyme;
+   die Nutzung vorab mit Datenschutz und Informationssicherheit klären.

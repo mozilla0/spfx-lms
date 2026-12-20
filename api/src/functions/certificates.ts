@@ -1,0 +1,38 @@
+import { app } from '@azure/functions';
+import { HttpError, authed, intParam } from '../lib/http.js';
+import { getCatalog } from '../lib/catalog.js';
+import { createCertificatePdf } from '../lib/certificate.js';
+import { getEntity, type ICourseStatusEntity } from '../lib/storage.js';
+
+/** Zertifikat als PDF – nur für abgeschlossene Kurse der angemeldeten Person. */
+app.http('certificatePdf', {
+  route: 'certificates/{courseId}/pdf',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: authed(async (req, user) => {
+    const courseId = intParam(req.params.courseId, 'courseId');
+    const status = await getEntity<ICourseStatusEntity>('courseStatus', user.oid, String(courseId));
+    if (!status || status.status !== 'completed' || !status.completedAt) {
+      throw new HttpError(404, 'Für diesen Kurs gibt es noch kein Zertifikat.');
+    }
+    const course = (await getCatalog()).courses.find(c => c.id === courseId);
+    const pdf = await createCertificatePdf({
+      oid: user.oid,
+      name: user.name,
+      courseId,
+      courseTitle: course?.title ?? `Kurs ${courseId}`,
+      completedAt: status.completedAt,
+      validUntil: status.validUntil,
+      responsible: course?.responsible
+    });
+    return {
+      status: 200,
+      body: pdf,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="Zertifikat-${courseId}.pdf"`,
+        'Cache-Control': 'no-store'
+      }
+    };
+  })
+});

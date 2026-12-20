@@ -1,0 +1,6 @@
+node_modules
+dist
+local.settings.json
+*.log
+.azurite
+__azurite_*
