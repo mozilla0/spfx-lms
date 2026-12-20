@@ -11,6 +11,33 @@ SCORM-Pakete über einen externen SCORM-Dienst.
 | Einrichtung | [`provisioning/`](provisioning/) | PowerShell 7, PnP.PowerShell |
 | Doku | [`docs/`](docs/) | Architektur und Einrichtung |
 
+## Überblick
+
+```mermaid
+flowchart LR
+    U(["Mitarbeitende"]) --> WP
+
+    subgraph SP["SharePoint Online"]
+        WP["SPFx-Webpart<br/>Lernportal"]
+        L[("Listen<br/>Kurse · Module · Lektionen")]
+        Q[("Quizfragen<br/>nur Besitzer")]
+    end
+
+    subgraph AZ["Azure"]
+        API["Azure Functions<br/>LMS-API"]
+        T[("Table Storage<br/>Fortschritt · Zuweisungen")]
+    end
+
+    WP -- "lesen (Rechte des Benutzers)" --> L
+    WP -- "Entra-Token" --> API
+    API --> T
+    API -- "Graph · Sites.Selected" --> L
+    API -- "Graph · Sites.Selected" --> Q
+    API -- "Graph" --> G["Entra-Gruppen<br/>Pflichtschulungen"]
+    API -- "nur Pseudonyme" --> S["SCORM-Dienst<br/>SCORM Cloud · OpenSCORM"]
+    LP["Microsoft 365<br/>Learning Pathways"] -. "Import-Script" .-> L
+```
+
 ## Was es kann
 
 - **Startseite:** Begrüssung, offene Pflichtschulungen mit Frist, Kennzahlen, «Weiterlernen», Kursvorschläge
@@ -25,11 +52,109 @@ SCORM-Pakete über einen externen SCORM-Dienst.
 - **SCORM-Import** für Admins: Paket prüfen (`imsmanifest.xml`), Dienst wählen, als Lektion anlegen
 - **Auswertung** `GET /api/reports/completions` (JSON oder CSV) für Admins und Power BI
 
+### Ansichten im Webpart
+
+```mermaid
+flowchart LR
+    Start["Start<br/>Pflicht · Weiterlernen"] --> Katalog["Kurskatalog"]
+    Start --> Kurs
+    Katalog --> Kurs["Kursübersicht<br/>Lernziele · Module"]
+    Kurs --> Player["Kursplayer"]
+    Player --> Typen{"Lektionstyp"}
+    Typen --> T1["Text · Video<br/>Seite · Datei"]
+    Typen --> T2["Microsoft-Playlist<br/>Schritt für Schritt"]
+    Typen --> T3["SCORM<br/>im iframe des Dienstes"]
+    Typen --> T4["Quiz<br/>Bewertung in der API"]
+    Player -- "alle Lektionen erledigt" --> Zert["Zertifikat als PDF"]
+    Start --> Zert
+    Admin["Verwaltung<br/>nur LMS.Admin"] --> Import["SCORM-Import"]
+```
+
+Deep Links funktionieren über den URL-Hash, z. B. `#lms/kurs/12/lektion/34`.
+
+### Freischaltung im Kurs
+
+Module werden der Reihe nach freigeschaltet. Die API prüft die Regel bei jedem Abschluss erneut.
+
+```mermaid
+flowchart LR
+    M1["Modul 1"] -- "alle Lektionen erledigt" --> M2["Modul 2"]
+    M2 -- "alle Lektionen erledigt" --> M3["Modul 3"]
+    M3 -- "Abschlusstest bestanden" --> Done(["Kurs abgeschlossen<br/>Zertifikat"])
+```
+
+### Lebenszyklus einer Pflichtschulung
+
+```mermaid
+stateDiagram-v2
+    [*] --> Zugewiesen: Timer liest Entra-Gruppe
+    Zugewiesen --> InBearbeitung: erste Lektion geöffnet
+    InBearbeitung --> Abgeschlossen: alle Lektionen erledigt
+    Zugewiesen --> Ueberfaellig: Frist abgelaufen
+    InBearbeitung --> Ueberfaellig: Frist abgelaufen
+    Ueberfaellig --> Abgeschlossen: nachgeholt
+    Abgeschlossen --> Zugewiesen: Zertifikat abgelaufen (Rezertifizierung)
+    Ueberfaellig: Überfällig, Erinnerung wöchentlich
+    InBearbeitung: In Bearbeitung, Erinnerung ab 7 Tage vor Frist
+```
+
 ## Datenhaltung
 
 - **Kursstruktur** (Kurse, Module, Lektionen, Quizfragen) in SharePoint-Listen, gepflegt von der Redaktion
 - **Fortschritt, Versuche, Zuweisungen** in Azure Table Storage, geschrieben nur durch die API
 - **SCORM-Dienste** erhalten nur Pseudonyme (HMAC der Entra-Objekt-ID), keine Namen oder E-Mail-Adressen
+
+```mermaid
+erDiagram
+    KURSE ||--o{ MODULE : enthaelt
+    KURSE ||--o{ LEKTIONEN : enthaelt
+    MODULE ||--o{ LEKTIONEN : gliedert
+    LEKTIONEN ||--o{ QUIZFRAGEN : "hat (Typ Quiz)"
+    KURSE ||--o{ assignments : "Pflicht für Gruppen"
+    KURSE ||--o{ courseStatus : "Stand pro Person"
+    LEKTIONEN ||--o{ progress : "Stand pro Person"
+    LEKTIONEN ||--o{ quizAttempts : Versuche
+    LEKTIONEN ||--o{ scormRegistrations : "SCORM"
+
+    KURSE {
+        text Title
+        bool LmsPflicht
+        text LmsPflichtGruppen
+        number LmsFristTage
+        number LmsGueltigMonate
+        number LmsBestehenProzent
+    }
+    LEKTIONEN {
+        choice LmsTyp
+        number LmsReihenfolge
+        text LmsExterneId
+        choice LmsScormAnbieter
+    }
+    QUIZFRAGEN {
+        text Title
+        note LmsAntworten
+        text LmsKorrekt
+    }
+    progress {
+        string PartitionKey "oid"
+        string RowKey "lessonId"
+        string status
+        number score
+    }
+    courseStatus {
+        string PartitionKey "oid"
+        string RowKey "courseId"
+        number percent
+        datetime validUntil
+    }
+    assignments {
+        string PartitionKey "oid"
+        string RowKey "courseId"
+        datetime dueDate
+    }
+```
+
+Grossgeschrieben sind SharePoint-Listen, kleingeschrieben Tabellen in Azure Table Storage.
 
 ## SCORM-Dienste
 
@@ -37,6 +162,33 @@ SCORM-Pakete über einen externen SCORM-Dienst.
 |---|---|
 | SCORM Cloud (Rustici) | Angebunden über REST API v2 (Import, Registrierung, Launch-Link, Ergebnis, Webhook) |
 | OpenSCORM | **Noch nicht angebunden.** Adapter mit klarer Fehlermeldung in [`api/src/scorm/openScorm.ts`](api/src/scorm/openScorm.ts). Es war keine dokumentierte API auffindbar; die drei Methoden werden ergänzt, sobald sie geklärt ist. |
+
+### Ablauf einer SCORM-Lektion
+
+```mermaid
+sequenceDiagram
+    actor L as Lernende
+    participant W as SPFx-Webpart
+    participant A as LMS-API
+    participant S as SCORM-Dienst
+    participant T as Table Storage
+
+    L->>W: «Training starten»
+    W->>A: POST scorm/{lessonId}/launch (Entra-Token)
+    A->>A: Freischaltung prüfen, Pseudonym bilden
+    A->>T: Registrierung → Person speichern
+    A->>S: Registrierung anlegen, Launch-Link holen
+    S-->>A: Launch-Link (kurzlebig)
+    A-->>W: launchUrl
+    W->>S: Inhalt im iframe laden
+    L->>S: Training bearbeiten
+    S->>A: Webhook (nur Auslöser)
+    A->>S: Ergebnis abfragen
+    S-->>A: abgeschlossen, bestanden, Punkte
+    A->>T: Fortschritt und Kursstatus speichern
+    W->>A: «Stand aktualisieren» bzw. Fokus zurück
+    A-->>W: Lektion abgeschlossen
+```
 
 ## Schnellstart
 
