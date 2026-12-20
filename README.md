@@ -10,6 +10,7 @@ SCORM-Pakete über einen externen SCORM-Dienst.
 | Backend | [`api/`](api/) | Azure Functions v4, Node 22, TypeScript, Table Storage |
 | Einrichtung | [`provisioning/`](provisioning/) | PowerShell 7, PnP.PowerShell |
 | Doku | [`docs/`](docs/) | Architektur und Einrichtung |
+| Demo-Inhalt | [`demo/`](demo/) | Kurs «Security Awareness für Microsoft 365» mit Video, Quiz und Prüfung |
 
 ## Überblick
 
@@ -254,6 +255,16 @@ cp local.settings.sample.json local.settings.json && npm start
 # Listen anlegen (zuerst mit -WhatIf)
 ./provisioning/New-LmsLists.ps1 -SiteUrl https://contoso.sharepoint.com/sites/lernportal `
     -ClientId <PnP-App-ID> -Tenant contoso.onmicrosoft.com -WhatIf
+```
+
+## Demo-Kurs zum Testen
+
+[`demo/`](demo/) enthält einen vollständigen Kurs «Security Awareness für Microsoft 365»: vier Module,
+sechs Text-Lektionen, ein Video (84 s), Kontrollfragen und eine Abschlussprüfung mit 20 Fragen in
+fünf Pools. Import und Testablauf: [`demo/README.md`](demo/README.md).
+
+```powershell
+./provisioning/Import-DemoContent.ps1 -SiteUrl <url> -ClientId <id> -Tenant <tenant> -GroupIds <Testgruppe> -WhatIf
 ```
 
 ## Bekannte Grenzen

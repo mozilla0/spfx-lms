@@ -1,0 +1,139 @@
+{
+  "$comment": "Demo-Kurs für das Lernportal. Import mit provisioning/Import-DemoContent.ps1. Korrekte Antworten 1-basiert.",
+  "course": {
+    "Title": "Security Awareness für Microsoft 365",
+    "LmsBeschreibung": "Phishing in Outlook und Teams erkennen, Konten mit MFA schützen und Dateien sicher teilen. Mit kurzem Video, Kontrollfragen und Abschlussprüfung.",
+    "LmsLernziele": "Phishing in Outlook und Teams erkennen und melden\nMFA-Anfragen richtig beurteilen\nDateien in OneDrive und SharePoint gezielt teilen\nBei einem Vorfall richtig reagieren",
+    "LmsKategorie": "Sicherheit",
+    "LmsDauerMin": 45,
+    "LmsPflicht": true,
+    "LmsFristTage": 30,
+    "LmsGueltigMonate": 12,
+    "LmsBestehenProzent": 80,
+    "LmsVerantwortlich": "Informationssicherheit",
+    "LmsVersion": "2027.1",
+    "LmsVersionErzwingen": false,
+    "LmsAktiv": true
+  },
+  "modules": [
+    {
+      "Title": "Grundlagen",
+      "lessons": [
+        {
+          "key": "demo:sa-warum",
+          "Title": "Warum Security Awareness?",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 4,
+          "LmsInhalt": "<p>Die meisten erfolgreichen Angriffe beginnen nicht mit einer Sicherheitslücke in der Technik, sondern mit einer Nachricht an einen Menschen: eine E-Mail, ein Chat, ein Anruf. Angreifer setzen auf Zeitdruck, Hilfsbereitschaft und Routine.</p><h3>Was auf dem Spiel steht</h3><ul><li><strong>Dein Konto:</strong> Mit deinem Passwort und einem bestätigten Anmeldecode hat ein Angreifer Zugriff auf Mails, Teams und Dateien – als wärst du es.</li><li><strong>Daten anderer:</strong> Über dein Konto kommen Angreifer an Informationen von Kolleginnen, Kunden und Bürgern.</li><li><strong>Geld und Vertrauen:</strong> Gefälschte Zahlungsaufträge und Datenabflüsse kosten viel und schaden dem Ruf.</li></ul><h3>Was du in diesem Kurs lernst</h3><p>Du erkennst typische Warnsignale in Outlook und Teams, weisst, wie du MFA-Anfragen beurteilst und Dateien sicher teilst – und was du tust, wenn doch etwas passiert ist.</p><p><strong>Wichtig:</strong> Niemand erwartet, dass du jeden Angriff erkennst. Entscheidend ist, dass du im Zweifel nachfragst und Verdächtiges meldest.</p>"
+        },
+        {
+          "key": "demo:sa-video",
+          "Title": "Video: Phishing in 90 Sekunden",
+          "LmsTyp": "Video",
+          "LmsDauerMin": 2,
+          "video": "videos/phishing-in-90-sekunden.mp4",
+          "LmsInhalt": "<p>Das Video zeigt eine typische Phishing-Mail, die vier wichtigsten Warnsignale und was du tust. Es hat keinen Ton.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Phishing in Outlook und Teams",
+      "lessons": [
+        {
+          "key": "demo:sa-outlook",
+          "Title": "Phishing in Outlook erkennen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 6,
+          "LmsInhalt": "<h3>1. Absender genau anschauen</h3><p>Der Anzeigename (z. B. «Microsoft 365 Support») kann beliebig gewählt werden. Massgebend ist die E-Mail-Adresse dahinter. Achte auf vertauschte Zeichen (0 statt o, rn statt m) und unbekannte Domains. Nachrichten von ausserhalb der Organisation sind in Outlook als <strong>extern</strong> gekennzeichnet.</p><h3>2. Auf Druck und ungewöhnliche Bitten achten</h3><p>«Ihr Postfach wird heute gesperrt», «dringende Zahlung», «bitte vertraulich behandeln», «kaufe Gutscheine» – Angreifer wollen, dass du handelst, bevor du nachdenkst.</p><h3>3. Links vor dem Klick prüfen</h3><p>Halte die Maus über einen Link (auf dem Handy: lange tippen) und lies die Zieladresse. Passt sie nicht zum Absender, nicht klicken. Gib Passwörter nur auf Seiten ein, die du selbst aufgerufen hast.</p><h3>4. Anhänge mit Vorsicht öffnen</h3><p>Unerwartete Rechnungen, Lieferscheine oder «gescannte Dokumente» sind häufige Köder. Office-Dateien, die dich auffordern, «Inhalt zu aktivieren», nie freigeben.</p><h3>Verdächtige Mail? So meldest du sie</h3><ol><li>Mail markieren, nicht öffnen oder Links anklicken.</li><li>In Outlook <strong>Melden</strong> → <strong>Phishing melden</strong> wählen.</li><li>Fertig – die Nachricht wird geprüft. Nicht weiterleiten.</li></ol>"
+        },
+        {
+          "key": "demo:sa-teams",
+          "Title": "Sicher in Teams chatten",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 4,
+          "LmsInhalt": "<p>Angreifer nutzen nicht nur E-Mail. In Teams geben sie sich zum Beispiel als «IT-Support» aus und bitten um einen Anmeldecode oder darum, eine Datei zu öffnen.</p><h3>Externe Kontakte</h3><p>Schreibt dir jemand ausserhalb der Organisation zum ersten Mal, zeigt Teams einen Hinweis und fragt, ob du die Nachricht annehmen oder blockieren willst. Nimm nur an, wenn du die Person kennst und den Kontakt erwartest.</p><h3>Regeln für den Chat</h3><ul><li>Der echte IT-Support fragt nie nach deinem Passwort oder einem Bestätigungscode.</li><li>Dateien und Links im Chat genauso prüfen wie in E-Mails.</li><li>Bei Zweifeln über einen zweiten Weg rückfragen, z. B. per Telefon an die bekannte Nummer.</li></ul><h3>QR-Codes</h3><p>QR-Codes in E-Mails oder Chats umgehen Linkprüfungen und öffnen sich auf dem privaten Handy. Scanne keine QR-Codes, die dich zu einer Anmeldung auffordern.</p>"
+        },
+        {
+          "key": "demo:sa-quiz-phishing",
+          "Title": "Kontrollfragen Phishing",
+          "LmsTyp": "Quiz",
+          "LmsDauerMin": 4,
+          "LmsAnzahlFragen": 4,
+          "LmsMaxVersuche": 5,
+          "LmsMischen": true,
+          "questions": [
+            { "Title": "Woran erkennst du am zuverlässigsten, wer eine E-Mail wirklich geschickt hat?", "answers": ["Am Anzeigenamen", "An der vollständigen Absenderadresse", "Am Logo in der Signatur", "An der Anrede"], "correct": "2", "pool": "Phishing" },
+            { "Title": "Eine Mail fordert dich auf, dein Konto «innerhalb von 2 Stunden» zu bestätigen. Was ist das?", "answers": ["Ein typisches Druckmittel", "Ein normaler Sicherheitshinweis", "Eine automatische Systemmeldung, die man bestätigen muss"], "correct": "1", "pool": "Phishing" },
+            { "Title": "Wie prüfst du einen Link, bevor du ihn öffnest?", "answers": ["Ich klicke ihn an und schaue, was passiert", "Ich halte die Maus darüber und lese die Zieladresse", "Ich leite die Mail an Kolleginnen weiter"], "correct": "2", "pool": "Phishing" },
+            { "Title": "Wie meldest du eine verdächtige Mail in Outlook?", "answers": ["Weiterleiten an alle im Team", "«Melden» → «Phishing melden»", "Löschen und vergessen", "Antworten und nachfragen"], "correct": "2", "pool": "Phishing" },
+            { "Title": "Eine unbekannte externe Person schreibt dich in Teams an. Was tust du?", "answers": ["Ich nehme die Nachricht an, um zu sehen, worum es geht", "Ich nehme nur an, wenn ich die Person kenne und den Kontakt erwarte", "Ich antworte mit meiner Telefonnummer"], "correct": "2", "pool": "Teams" },
+            { "Title": "Welche Aussagen sind richtig? (mehrere Antworten)", "answers": ["Der IT-Support fragt nie nach meinem Passwort", "QR-Codes in Mails sind immer sicher", "Bei Zweifeln frage ich über einen zweiten Weg nach", "Anhänge von Bekannten sind immer harmlos"], "correct": "1,3", "pool": "Teams" }
+          ]
+        }
+      ]
+    },
+    {
+      "Title": "Konto und Daten schützen",
+      "lessons": [
+        {
+          "key": "demo:sa-mfa",
+          "Title": "MFA und der Microsoft Authenticator",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 5,
+          "LmsInhalt": "<p>Mit der Mehrfaktor-Authentifizierung (MFA) reicht ein gestohlenes Passwort allein nicht mehr. Bei der Anmeldung bestätigst du zusätzlich in der App <strong>Microsoft Authenticator</strong>, dass wirklich du es bist.</p><h3>Die Zahl in der App</h3><p>Bei vielen Anmeldungen zeigt der Bildschirm eine Zahl, die du in der App eingibst. So stellst du sicher, dass du genau die Anmeldung bestätigst, die vor dir auf dem Bildschirm läuft.</p><h3>Die wichtigste Regel</h3><p><strong>Bestätige nur Anmeldungen, die du gerade selbst ausgelöst hast.</strong> Erscheinen Anfragen, ohne dass du dich anmeldest – vielleicht sogar mehrmals hintereinander –, kennt jemand dein Passwort und hofft, dass du aus Versehen oder genervt bestätigst.</p><h3>Was du dann tust</h3><ol><li>Anfrage ablehnen bzw. «Ich war das nicht» wählen.</li><li>Den Servicedesk informieren.</li><li>Das Passwort ändern.</li></ol><h3>Passwörter</h3><ul><li>Lieber lange Passphrasen aus mehreren Wörtern als kurze komplizierte Passwörter.</li><li>Das Geschäftspasswort nirgends sonst verwenden.</li><li>Codes und Passwörter nie weitergeben – auch nicht an «den Support».</li></ul>"
+        },
+        {
+          "key": "demo:sa-teilen",
+          "Title": "Dateien richtig teilen in OneDrive und SharePoint",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 6,
+          "LmsInhalt": "<p>Beim Teilen entscheidest du, wer eine Datei öffnen kann. Wähle immer den engsten Kreis, der für die Aufgabe reicht.</p><h3>Die Freigabe-Optionen</h3><ul><li><strong>Bestimmte Personen:</strong> Nur die Personen, die du einträgst. Das ist für vertrauliche Inhalte die richtige Wahl.</li><li><strong>Personen in deiner Organisation:</strong> Alle Mitarbeitenden mit dem Link. Für interne, nicht vertrauliche Inhalte.</li><li><strong>Jeder mit dem Link:</strong> Jede Person, die den Link hat, auch ohne Anmeldung – falls in deiner Organisation erlaubt. Nur für Inhalte, die öffentlich sein dürfen.</li></ul><p>Setze, wo möglich, ein Ablaufdatum und entferne Freigaben, die nicht mehr gebraucht werden.</p><h3>Vertraulichkeitsbezeichnungen</h3><p>Viele Organisationen nutzen in Office Bezeichnungen wie «Intern» oder «Vertraulich». Sie können Dokumente verschlüsseln und das Teilen einschränken. Wähle die Bezeichnung, die zum Inhalt passt.</p><h3>Teams und SharePoint statt Anhang</h3><p>Teile Dateien als Link aus Teams, SharePoint oder OneDrive statt als Anhang. So bleibt die Kontrolle über den Zugriff bei dir, und alle arbeiten an derselben Version.</p>"
+        },
+        {
+          "key": "demo:sa-ki",
+          "Title": "KI-Assistenten sicher nutzen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>KI-Assistenten sind praktisch, aber was du eingibst, verlässt unter Umständen deine Organisation.</p><ul><li>Nutze nur die KI-Werkzeuge, die deine Organisation freigegeben hat.</li><li>Gib keine vertraulichen oder personenbezogenen Daten in private oder öffentliche KI-Dienste ein.</li><li>Prüfe Ergebnisse: KI kann überzeugend klingende Fehler machen.</li><li>Auch Phishing-Mails werden mit KI geschrieben – fehlerfreie Sprache ist kein Beweis für Echtheit.</li></ul>"
+        }
+      ]
+    },
+    {
+      "Title": "Abschlussprüfung",
+      "lessons": [
+        {
+          "key": "demo:sa-pruefung",
+          "Title": "Abschlussprüfung",
+          "LmsTyp": "Quiz",
+          "LmsDauerMin": 10,
+          "LmsAnzahlFragen": 10,
+          "LmsMaxVersuche": 3,
+          "LmsMischen": true,
+          "LmsInhalt": "<p>10 Fragen aus allen Themen, bestanden ab 80 %. Jeder Versuch hat neue Fragen.</p>",
+          "questions": [
+            { "Title": "Welche Angabe in einer Mail kann ein Angreifer am einfachsten fälschen?", "answers": ["Den Anzeigenamen des Absenders", "Den Hinweis «Extern» in Outlook", "Die Zieladresse eines Links, die beim Darüberfahren erscheint"], "correct": "1", "pool": "Phishing" },
+            { "Title": "Welche Absenderadresse sollte dich misstrauisch machen?", "answers": ["support@micr0soft-sicherheit.example", "eine Adresse deiner eigenen Organisation, die du kennst", "die Adresse eines bekannten Lieferanten, mit dem du gerade korrespondierst"], "correct": "1", "pool": "Phishing" },
+            { "Title": "Eine Rechnung im Anhang verlangt, dass du «Inhalt aktivieren» klickst. Was tust du?", "answers": ["Aktivieren, sonst sehe ich die Rechnung nicht", "Nicht aktivieren und die Mail melden", "Die Datei an den Lieferanten zurückschicken"], "correct": "2", "pool": "Phishing" },
+            { "Title": "Welche Merkmale sind typisch für Phishing? (mehrere Antworten)", "answers": ["Zeitdruck oder Drohung", "Bitte um Passwort oder Code", "Eine Einladung zu einem bekannten Teams-Meeting deiner Abteilung", "Link, dessen Ziel nicht zum Absender passt"], "correct": "1,2,4", "pool": "Phishing" },
+            { "Title": "Die Chefin schreibt per Mail, du sollst dringend und vertraulich Gutscheine kaufen. Was tust du?", "answers": ["Sofort kaufen, sie hat es eilig", "Über einen zweiten, bekannten Weg nachfragen und die Mail melden", "Antworten und nach der Anzahl fragen"], "correct": "2", "pool": "Phishing" },
+            { "Title": "Eine Mail ist sprachlich fehlerfrei und professionell gestaltet. Was bedeutet das?", "answers": ["Sie ist sicher echt", "Nichts – auch Phishing kann fehlerfrei sein", "Sie wurde von der IT geprüft"], "correct": "2", "pool": "Phishing" },
+            { "Title": "Im Teams-Chat bittet dich «IT-Support» um den Code aus deiner Authenticator-App. Was tust du?", "answers": ["Code schicken, es ist ja der Support", "Nichts schicken, den Chat blockieren und den Vorfall melden", "Den Code per Mail statt per Chat schicken"], "correct": "2", "pool": "Teams" },
+            { "Title": "Was zeigt Teams, wenn dich eine externe Person zum ersten Mal anschreibt?", "answers": ["Nichts, externe Nachrichten sehen gleich aus", "Einen Hinweis und die Wahl, die Nachricht anzunehmen oder zu blockieren", "Eine automatische Virenwarnung"], "correct": "2", "pool": "Teams" },
+            { "Title": "Warum sind QR-Codes in E-Mails heikel?", "answers": ["Sie umgehen Linkprüfungen und öffnen sich oft auf dem privaten Handy", "Sie funktionieren nur in Outlook", "Sie sind immer verschlüsselt"], "correct": "1", "pool": "Teams" },
+            { "Title": "Du bekommst eine MFA-Anfrage, ohne dich gerade anzumelden. Was bedeutet das wahrscheinlich?", "answers": ["Die App testet sich selbst", "Jemand kennt dein Passwort und versucht sich anzumelden", "Ein Update wird installiert"], "correct": "2", "pool": "Konto" },
+            { "Title": "Was tust du bei einer MFA-Anfrage, die du nicht ausgelöst hast? (mehrere Antworten)", "answers": ["Ablehnen", "Bestätigen, damit sie verschwindet", "Servicedesk informieren", "Passwort ändern"], "correct": "1,3,4", "pool": "Konto" },
+            { "Title": "Wozu dient die Zahl, die du bei der Anmeldung in die Authenticator-App eingibst?", "answers": ["Sie stellt sicher, dass du genau die Anmeldung bestätigst, die vor dir läuft", "Sie ist dein neues Passwort", "Sie zählt deine Anmeldungen"], "correct": "1", "pool": "Konto" },
+            { "Title": "Welches Passwort ist am besten?", "answers": ["Sommer2027!", "Eine lange Passphrase aus mehreren Wörtern, die du nur hier nutzt", "Dein privates Passwort, das du dir gut merken kannst"], "correct": "2", "pool": "Konto" },
+            { "Title": "Du teilst eine vertrauliche Datei mit zwei Kolleginnen. Welche Freigabe wählst du?", "answers": ["Jeder mit dem Link", "Personen in deiner Organisation", "Bestimmte Personen"], "correct": "3", "pool": "Teilen" },
+            { "Title": "Wer kann eine Datei öffnen, die mit «Jeder mit dem Link» geteilt wurde?", "answers": ["Nur Mitarbeitende", "Jede Person, die den Link hat, auch ohne Anmeldung", "Nur die Personen im Verteiler"], "correct": "2", "pool": "Teilen" },
+            { "Title": "Warum teilst du Dateien besser als Link statt als Anhang?", "answers": ["Der Zugriff bleibt kontrollierbar und alle arbeiten an derselben Version", "Links sind immer öffentlich", "Anhänge sind verboten"], "correct": "1", "pool": "Teilen" },
+            { "Title": "Was gehört NICHT in einen privaten oder öffentlichen KI-Dienst?", "answers": ["Eine allgemeine Frage zu Excel-Formeln", "Personendaten aus einem Kundendossier", "Die Bitte um eine Synonymliste"], "correct": "2", "pool": "Teilen" },
+            { "Title": "Du hast auf einen Phishing-Link geklickt und dein Passwort eingegeben. Was tust du zuerst?", "answers": ["Abwarten, ob etwas passiert", "Sofort den Servicedesk informieren und das Passwort ändern", "Den Browserverlauf löschen"], "correct": "2", "pool": "Vorfall" },
+            { "Title": "Warum ist schnelles Melden so wichtig, auch wenn es peinlich ist?", "answers": ["Je früher reagiert wird, desto kleiner ist der Schaden", "Weil es sonst eine Busse gibt", "Es ist nicht wichtig"], "correct": "1", "pool": "Vorfall" },
+            { "Title": "Eine verdächtige Mail ist bei dir angekommen. Was solltest du NICHT tun?", "answers": ["Sie über «Phishing melden» melden", "Sie an Kolleginnen weiterleiten, um zu warnen", "Keine Links anklicken"], "correct": "2", "pool": "Vorfall" }
+          ]
+        }
+      ]
+    }
+  ]
+}

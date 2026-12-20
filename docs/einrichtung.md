@@ -80,6 +80,8 @@ cd spfx && npm ci && npm run build
 
 Bestehende Websites: `New-LmsLists.ps1` erneut ausführen, es ergänzt nur die neuen Felder.
 
+Zum Ausprobieren gibt es einen fertigen Demo-Kurs: siehe [`demo/README.md`](../demo/README.md).
+
 ## 6. Learning Pathways
 
 ```powershell
