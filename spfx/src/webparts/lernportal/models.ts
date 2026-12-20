@@ -74,6 +74,8 @@ export interface ICourseStatus {
   percent: number;
   completedAt?: string;
   validUntil?: string;
+  /** Kursversion beim Abschluss */
+  courseVersion?: string;
   lastLessonId?: number;
   updatedAt?: string;
 }
@@ -86,6 +88,8 @@ export interface IAssignment {
 
 export interface IDashboard {
   isAdmin: boolean;
+  /** Anzahl direkt unterstellter Personen (0 = keine Team-Ansicht) */
+  teamSize: number;
   assignments: IAssignment[];
   courses: ICourseStatus[];
 }
@@ -102,6 +106,7 @@ export interface IQuiz {
   passPercent: number;
   maxAttempts: number;
   attemptsUsed: number;
+  passed: boolean;
   questions: IQuizQuestion[];
 }
 
@@ -131,7 +136,33 @@ export interface IScormImportResult {
   title: string;
 }
 
-export type ViewName = 'start' | 'catalog' | 'course' | 'player' | 'certificates' | 'admin';
+export interface ITeamCourse {
+  courseId: number;
+  title: string;
+  status: ProgressStatus;
+  percent: number;
+  dueDate?: string;
+  overdue: boolean;
+  completedAt?: string;
+  validUntil?: string;
+  courseVersion?: string;
+  outdatedVersion: boolean;
+}
+
+export interface ITeamMember {
+  id: string;
+  name: string;
+  upn: string;
+  jobTitle: string;
+  courses: ITeamCourse[];
+}
+
+export interface ITeamOverview {
+  generatedAt: string;
+  members: ITeamMember[];
+}
+
+export type ViewName = 'start' | 'catalog' | 'course' | 'player' | 'certificates' | 'team' | 'admin';
 
 export interface IRoute {
   view: ViewName;

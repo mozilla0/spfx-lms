@@ -112,6 +112,7 @@ try {
     Ensure-Field 'Kurse' 'LmsBestehenProzent' (Field 'LmsBestehenProzent' 'Bestanden ab (%)' 'Number' "Min='0' Max='100' Decimals='0'" '<Default>80</Default>')
     Ensure-Field 'Kurse' 'LmsVerantwortlich'  (Field 'LmsVerantwortlich' 'Verantwortliche Stelle' 'Text' "MaxLength='255'")
     Ensure-Field 'Kurse' 'LmsVersion'         (Field 'LmsVersion' 'Version' 'Text' "MaxLength='50'")
+    Ensure-Field 'Kurse' 'LmsVersionErzwingen' (Field 'LmsVersionErzwingen' 'Neue Version neu absolvieren' 'Boolean' '' '<Default>0</Default>')
     Ensure-Field 'Kurse' 'LmsBildUrl'         (Field 'LmsBildUrl' 'Bild-URL' 'Text' "MaxLength='255'")
     Ensure-Field 'Kurse' 'LmsAktiv'           (Field 'LmsAktiv' 'Aktiv' 'Boolean' '' '<Default>1</Default>')
 
@@ -142,6 +143,8 @@ try {
     Ensure-Field 'Lektionen' 'LmsScormAnbieter' (Field 'LmsScormAnbieter' 'SCORM-Dienst' 'Choice' '' (Choices @('openscorm', 'scormcloud') 'openscorm'))
     Ensure-Field 'Lektionen' 'LmsLpAssets'      (Field 'LmsLpAssets' 'LP-Schritte (JSON, wird importiert)' 'Note' "NumLines='4' RichText='FALSE'")
     Ensure-Field 'Lektionen' 'LmsMaxVersuche'   (Field 'LmsMaxVersuche' 'Max. Quiz-Versuche' 'Number' "Min='1' Decimals='0'" '<Default>3</Default>')
+    Ensure-Field 'Lektionen' 'LmsAnzahlFragen'  (Field 'LmsAnzahlFragen' 'Fragen pro Versuch (0 = alle)' 'Number' "Min='0' Decimals='0'" '<Default>0</Default>')
+    Ensure-Field 'Lektionen' 'LmsMischen'       (Field 'LmsMischen' 'Fragen und Antworten mischen' 'Boolean' '' '<Default>1</Default>')
     $lessonsList = Get-PnPList -Identity 'Lektionen' -ErrorAction SilentlyContinue
 
     # --- Quizfragen (gesperrt) ---------------------------------------------
@@ -152,6 +155,7 @@ try {
     Ensure-Field 'Quizfragen' 'LmsAntworten'   (Field 'LmsAntworten' 'Antworten (eine pro Zeile)' 'Note' "NumLines='6' RichText='FALSE' Required='TRUE'")
     Ensure-Field 'Quizfragen' 'LmsKorrekt'     (Field 'LmsKorrekt' 'Korrekte Antworten (Nummern, z. B. 2 oder 1,3)' 'Text' "MaxLength='50' Required='TRUE'")
     Ensure-Field 'Quizfragen' 'LmsReihenfolge' (Field 'LmsReihenfolge' 'Reihenfolge' 'Number' "Decimals='0'" '<Default>1</Default>')
+    Ensure-Field 'Quizfragen' 'LmsPool'        (Field 'LmsPool' 'Fragepool (Thema)' 'Text' "MaxLength='100'")
 
     if ($PSCmdlet.ShouldProcess('Quizfragen', 'Berechtigungen auf Besitzer beschränken')) {
         $quiz = Get-PnPList -Identity 'Quizfragen' -Includes HasUniqueRoleAssignments

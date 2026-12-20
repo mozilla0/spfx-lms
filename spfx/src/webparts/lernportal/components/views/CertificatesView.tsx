@@ -43,6 +43,7 @@ export default function CertificatesView(): React.ReactElement {
                   <strong style={{ display: 'block' }}>{course.title}</strong>
                   <span className={styles.subtle} style={{ fontSize: 13 }}>
                     {strings.StatusCompleted} {formatDate(status.completedAt)}
+                    {status.courseVersion ? ` · ${format(strings.CourseVersionLabel, status.courseVersion)}` : ''}
                     {status.validUntil ? ` · ${format(strings.ValidUntil, formatDate(status.validUntil))}` : ''}
                   </span>
                 </span>

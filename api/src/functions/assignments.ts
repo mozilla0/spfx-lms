@@ -3,6 +3,7 @@ import { config } from '../lib/config.js';
 import { getCatalog } from '../lib/catalog.js';
 import { graph, graphAll } from '../lib/graph.js';
 import { resetCourse } from '../lib/progress.js';
+import { audit } from '../lib/audit.js';
 import {
   getEntity, listAll, upsert,
   type IAssignmentEntity, type ICourseStatusEntity
@@ -25,7 +26,8 @@ function addDays(d: Date, days: number): Date {
 /**
  * Täglich 05:15 (Zeitzone der Function App, siehe docs/einrichtung.md):
  * 1. Mitglieder der Pflichtgruppen jedes Pflichtkurses einschreiben (Frist = heute + LmsFristTage).
- * 2. Abgelaufene Zertifikate: Fortschritt zurücksetzen und neu zuweisen (Rezertifizierung).
+ * 2. Abgelaufene Zertifikate und – falls im Kurs verlangt – Abschlüsse einer älteren Kursversion:
+ *    Fortschritt zurücksetzen und neu zuweisen.
  * 3. Optional Erinnerungen per Mail (LMS_REMINDER_SENDER).
  */
 app.timer('assignmentSync', {
@@ -60,19 +62,29 @@ app.timer('assignmentSync', {
               userName: m.displayName,
               upn: m.mail ?? m.userPrincipalName
             });
+            await audit({
+              action: 'assignment_created', oid: m.id, upn: m.mail ?? m.userPrincipalName, courseId: course.id,
+              courseVersion: course.version, detail: { groupId, dueDays: course.dueDays }
+            });
             created++;
           }
         }
       }
     }
 
-    // Rezertifizierung
+    // Rezertifizierung und neue Kursversionen
     const statuses = await listAll<ICourseStatusEntity>('courseStatus');
-    for (const s of statuses.filter(x => x.status === 'completed' && x.validUntil && new Date(x.validUntil) < now)) {
+    for (const s of statuses.filter(x => x.status === 'completed')) {
       const course = catalog.courses.find(c => c.id === Number(s.rowKey));
-      if (!course?.mandatory) continue;
-      await resetCourse(s.partitionKey, course.id);
-      const a = await getEntity<IAssignmentEntity>('assignments', s.partitionKey, s.rowKey);
+      if (!course?.mandatory || !course.active) continue;
+      const expired = !!s.validUntil && new Date(s.validUntil) < now;
+      const outdated = course.forceNewVersion && !!course.version && s.courseVersion !== course.version;
+      if (!expired && !outdated) continue;
+      // Nur Personen, die den Kurs als Pflicht zugewiesen haben
+      const assigned = await getEntity<IAssignmentEntity>('assignments', s.partitionKey, s.rowKey);
+      if (!assigned) continue;
+      await resetCourse(s.partitionKey, course.id, expired ? 'recertification' : 'new_version', s.courseVersion);
+      const a = assigned;
       await upsert<IAssignmentEntity>('assignments', {
         partitionKey: s.partitionKey,
         rowKey: s.rowKey,
@@ -107,7 +119,7 @@ app.timer('assignmentSync', {
       }
     }
 
-    ctx.log(`Zuweisungen: ${created} neu, ${recertified} Rezertifizierungen, ${reminded} Erinnerungen.`);
+    ctx.log(`Zuweisungen: ${created} neu, ${recertified} zurückgesetzt (Ablauf oder neue Version), ${reminded} Erinnerungen.`);
   }
 });
 

@@ -16,6 +16,10 @@ export interface ICourse {
   dueDays: number;
   groupIds: string[];
   responsible: string;
+  /** Freitext-Version des Kurses, z. B. «2027.1»; wird beim Abschluss gespeichert */
+  version: string;
+  /** Bei neuer Version müssen alle Pflichtpersonen den Kurs neu absolvieren */
+  forceNewVersion: boolean;
   active: boolean;
 }
 
@@ -37,6 +41,10 @@ export interface ILesson {
   scormProvider: string;
   lpAssetIds: string[];
   maxAttempts: number;
+  /** Anzahl Fragen pro Versuch (0 = alle) */
+  questionCount: number;
+  /** Reihenfolge der Fragen und Antworten mischen */
+  shuffle: boolean;
 }
 
 export interface IQuestion {
@@ -47,6 +55,8 @@ export interface IQuestion {
   /** Korrekte Antworten, 0-basiert */
   correct: number[];
   order: number;
+  /** Fragepool, z. B. «Phishing»; leer = Standardpool */
+  pool: string;
 }
 
 export interface ICatalog {
@@ -76,9 +86,9 @@ export async function getCatalog(force = false): Promise<ICatalog> {
   if (!force && cache && Date.now() - cache.at < TTL) return cache.data;
 
   const [courseItems, moduleItems, lessonItems] = await Promise.all([
-    listItems('Kurse', ['Title', 'LmsPflicht', 'LmsGueltigMonate', 'LmsBestehenProzent', 'LmsFristTage', 'LmsPflichtGruppen', 'LmsVerantwortlich', 'LmsAktiv']),
+    listItems('Kurse', ['Title', 'LmsPflicht', 'LmsGueltigMonate', 'LmsBestehenProzent', 'LmsFristTage', 'LmsPflichtGruppen', 'LmsVerantwortlich', 'LmsVersion', 'LmsVersionErzwingen', 'LmsAktiv']),
     listItems('Module', ['Title', 'LmsKursLookupId', 'LmsReihenfolge']),
-    listItems('Lektionen', ['Title', 'LmsKursLookupId', 'LmsModulLookupId', 'LmsReihenfolge', 'LmsTyp', 'LmsExterneId', 'LmsScormAnbieter', 'LmsLpAssets', 'LmsMaxVersuche'])
+    listItems('Lektionen', ['Title', 'LmsKursLookupId', 'LmsModulLookupId', 'LmsReihenfolge', 'LmsTyp', 'LmsExterneId', 'LmsScormAnbieter', 'LmsLpAssets', 'LmsMaxVersuche', 'LmsAnzahlFragen', 'LmsMischen'])
   ]);
 
   const courses: ICourse[] = courseItems.map(i => ({
@@ -90,6 +100,8 @@ export async function getCatalog(force = false): Promise<ICatalog> {
     dueDays: n(i.fields.LmsFristTage, 30),
     groupIds: s(i.fields.LmsPflichtGruppen).split(/[,;\s]+/).filter(g => /^[0-9a-f-]{36}$/i.test(g)),
     responsible: s(i.fields.LmsVerantwortlich),
+    version: s(i.fields.LmsVersion),
+    forceNewVersion: i.fields.LmsVersionErzwingen === true,
     active: i.fields.LmsAktiv === true
   }));
 
@@ -118,7 +130,9 @@ export async function getCatalog(force = false): Promise<ICatalog> {
       externalId: s(i.fields.LmsExterneId),
       scormProvider: s(i.fields.LmsScormAnbieter),
       lpAssetIds,
-      maxAttempts: n(i.fields.LmsMaxVersuche, 3)
+      maxAttempts: n(i.fields.LmsMaxVersuche, 3),
+      questionCount: n(i.fields.LmsAnzahlFragen, 0),
+      shuffle: i.fields.LmsMischen !== false
     };
   });
 
@@ -153,7 +167,7 @@ export async function getLesson(courseId: number, lessonId: number): Promise<ILe
 /** Quizfragen (Liste «Quizfragen» ist für Lernende gesperrt). */
 export async function getQuestions(lessonId: number): Promise<IQuestion[]> {
   if (!questionCache || Date.now() - questionCache.at > TTL) {
-    const items = await listItems('Quizfragen', ['Title', 'LmsLektionLookupId', 'LmsAntworten', 'LmsKorrekt', 'LmsReihenfolge']);
+    const items = await listItems('Quizfragen', ['Title', 'LmsLektionLookupId', 'LmsAntworten', 'LmsKorrekt', 'LmsReihenfolge', 'LmsPool']);
     questionCache = {
       at: Date.now(),
       data: items.map(i => ({
@@ -163,7 +177,8 @@ export async function getQuestions(lessonId: number): Promise<IQuestion[]> {
         answers: s(i.fields.LmsAntworten).split('\n').map(a => a.trim()).filter(Boolean),
         // Im Listenfeld 1-basiert für Redaktorinnen («1,3»), intern 0-basiert
         correct: s(i.fields.LmsKorrekt).split(/[,;\s]+/).map(x => Number(x) - 1).filter(x => Number.isInteger(x) && x >= 0),
-        order: n(i.fields.LmsReihenfolge)
+        order: n(i.fields.LmsReihenfolge),
+        pool: s(i.fields.LmsPool).trim()
       }))
     };
   }

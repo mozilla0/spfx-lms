@@ -18,6 +18,7 @@ declare interface ILernportalWebPartStrings {
   NavMyCourses: string;
   NavMandatory: string;
   NavCertificates: string;
+  NavTeam: string;
   NavAdmin: string;
 
   // Allgemein
@@ -96,6 +97,30 @@ declare interface ILernportalWebPartStrings {
   QuizFailed: string;
   QuizAttemptsLeft: string;
   QuizNoAttemptsLeft: string;
+  QuizAlreadyPassed: string;
+  QuizNewAttempt: string;
+  CourseVersionLabel: string;
+
+  // Team
+  TeamTitle: string;
+  TeamIntro: string;
+  TeamMembers: string;
+  TeamCompliant: string;
+  TeamOverdue: string;
+  TeamDueSoon: string;
+  TeamOnlyOpen: string;
+  TeamSearch: string;
+  TeamExport: string;
+  TeamNoMembers: string;
+  TeamNoAssignments: string;
+  TeamAllDone: string;
+  TeamOutdatedVersion: string;
+  TeamColPerson: string;
+  TeamColCourse: string;
+  TeamColStatus: string;
+  TeamColDue: string;
+  TeamColCompleted: string;
+  TeamUpdated: string;
 
   // Zertifikate
   CertificatesTitle: string;

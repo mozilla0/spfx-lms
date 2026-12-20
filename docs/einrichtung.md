@@ -28,6 +28,7 @@ Managed Identities bekommen Application-Berechtigungen per PowerShell/Graph (nic
 |---|---|
 | `Sites.Selected` | Listen lesen, SCORM-Lektionen anlegen (Recht pro Website, siehe Schritt 3) |
 | `GroupMember.Read.All` | Mitglieder der Pflichtgruppen |
+| `User.Read.All` | Direkt Unterstellte für «Mein Team» |
 | `Mail.Send` (optional) | Erinnerungen; mit einer RBAC-for-Applications-Bereichsgrenze auf das Absenderpostfach beschränken |
 
 ## 3. SharePoint-Listen
@@ -69,10 +70,15 @@ cd spfx && npm ci && npm run build
    - Text: Inhalt
    - Video: Einbettungs-URL (z. B. aus Stream «Teilen › Einbetten»)
    - Seite / Datei: URL
-   - Quiz: Fragen in der Liste «Quizfragen», max. Versuche
+   - Quiz: Fragen in der Liste «Quizfragen», max. Versuche, Fragen pro Versuch, Mischen ja/nein
    - LP-Playlist: per `Import-LearningPathways.ps1`
    - SCORM: per Import-Ansicht im Webpart (Rolle LMS-Admin)
-4. **Quizfragen:** Frage, Lektion, Antworten (eine pro Zeile), korrekte Nummern (z. B. `2` oder `1,3`).
+4. **Quizfragen:** Frage, Lektion, Antworten (eine pro Zeile), korrekte Nummern (z. B. `2` oder `1,3`),
+   optional ein Fragepool (Thema). Faustregel: mindestens doppelt so viele Fragen erfassen, wie pro Versuch gezogen werden.
+5. **Kursversion:** Bei inhaltlichen Änderungen `Version` erhöhen. Muss die neue Version von allen neu
+   absolviert werden, «Neue Version neu absolvieren» setzen; der Timer weist den Kurs in der nächsten Nacht neu zu.
+
+Bestehende Websites: `New-LmsLists.ps1` erneut ausführen, es ergänzt nur die neuen Felder.
 
 ## 6. Learning Pathways
 

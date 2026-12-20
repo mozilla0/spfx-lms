@@ -1,7 +1,7 @@
 import { AadHttpClient, type AadHttpClientFactory, type HttpClientResponse } from '@microsoft/sp-http';
 import type {
   IDashboard, ILessonProgress, IQuiz, IQuizResult, IScormImportResult, IScormInspectResult,
-  IScormLaunch, ScormProviderId
+  IScormLaunch, ITeamOverview, ScormProviderId
 } from '../models';
 
 /**
@@ -19,6 +19,10 @@ export class LmsApiClient {
 
   public getDashboard(): Promise<IDashboard> {
     return this._json<IDashboard>('GET', '/me/dashboard');
+  }
+
+  public getTeamOverview(): Promise<ITeamOverview> {
+    return this._json<ITeamOverview>('GET', '/team/overview');
   }
 
   public getCourseProgress(courseId: number): Promise<ILessonProgress[]> {

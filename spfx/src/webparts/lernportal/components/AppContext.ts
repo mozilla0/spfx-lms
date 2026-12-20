@@ -41,6 +41,7 @@ export function routeToHash(route: IRoute): string {
     case 'player': return `#lms/kurs/${route.courseId}/lektion/${route.lessonId ?? ''}`;
     case 'catalog': return '#lms/katalog';
     case 'certificates': return '#lms/zertifikate';
+    case 'team': return '#lms/team';
     case 'admin': return '#lms/verwaltung';
     default: return '#lms';
   }
@@ -53,6 +54,7 @@ export function hashToRoute(hash: string, fallback: IRoute): IRoute {
   switch (parts[1]) {
     case 'katalog': return { view: 'catalog' };
     case 'zertifikate': return { view: 'certificates' };
+    case 'team': return { view: 'team' };
     case 'verwaltung': return { view: 'admin' };
     case 'kurs':
       if (!courseId) return fallback;

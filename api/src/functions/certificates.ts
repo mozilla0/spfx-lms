@@ -1,7 +1,8 @@
 import { app } from '@azure/functions';
 import { HttpError, authed, intParam } from '../lib/http.js';
 import { getCatalog } from '../lib/catalog.js';
-import { createCertificatePdf } from '../lib/certificate.js';
+import { certificateNumber, createCertificatePdf, type ICertificateData } from '../lib/certificate.js';
+import { audit } from '../lib/audit.js';
 import { getEntity, type ICourseStatusEntity } from '../lib/storage.js';
 
 /** Zertifikat als PDF – nur für abgeschlossene Kurse der angemeldeten Person. */
@@ -16,14 +17,20 @@ app.http('certificatePdf', {
       throw new HttpError(404, 'Für diesen Kurs gibt es noch kein Zertifikat.');
     }
     const course = (await getCatalog()).courses.find(c => c.id === courseId);
-    const pdf = await createCertificatePdf({
+    const data: ICertificateData = {
       oid: user.oid,
       name: user.name,
       courseId,
       courseTitle: course?.title ?? `Kurs ${courseId}`,
       completedAt: status.completedAt,
       validUntil: status.validUntil,
-      responsible: course?.responsible
+      responsible: course?.responsible,
+      courseVersion: status.courseVersion
+    };
+    const pdf = await createCertificatePdf(data);
+    await audit({
+      action: 'certificate_issued', oid: user.oid, upn: user.upn, courseId, courseVersion: status.courseVersion,
+      detail: { number: certificateNumber(data), completedAt: status.completedAt }
     });
     return {
       status: 200,

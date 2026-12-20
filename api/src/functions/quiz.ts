@@ -1,14 +1,49 @@
 import { app } from '@azure/functions';
 import { HttpError, authed, intParam, json, readJson } from '../lib/http.js';
-import { getCatalog, getCourse, getLesson, getQuestions } from '../lib/catalog.js';
+import type { IUser } from '../lib/auth.js';
+import { getCatalog, getCourse, getLesson, getQuestions, type ILesson } from '../lib/catalog.js';
 import { assertUnlocked, completeLesson } from '../lib/progress.js';
-import { listPartition, upsert, type IQuizAttemptEntity } from '../lib/storage.js';
+import { audit } from '../lib/audit.js';
+import { drawQuestions, gradeQuiz, presentQuestions, type IDrawnQuestion } from '../lib/quizEngine.js';
+import {
+  deleteEntity, getEntity, listPartition, upsert,
+  type IQuizAttemptEntity, type IQuizSessionEntity
+} from '../lib/storage.js';
 
 async function attemptsFor(oid: string, lessonId: number): Promise<IQuizAttemptEntity[]> {
   return (await listPartition<IQuizAttemptEntity>('quizAttempts', oid)).filter(a => a.lessonId === lessonId);
 }
 
-/** Fragen OHNE Lösungen. */
+function parseDrawn(session: IQuizSessionEntity): IDrawnQuestion[] {
+  try {
+    return JSON.parse(session.drawn) as IDrawnQuestion[];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Liefert die offene Quiz-Sitzung oder zieht eine neue.
+ * Die gezogenen Fragen bleiben fix, bis der Versuch abgegeben ist – neu laden bringt keine neuen Fragen.
+ */
+async function getOrCreateSession(user: IUser, lesson: ILesson): Promise<IDrawnQuestion[]> {
+  const existing = await getEntity<IQuizSessionEntity>('quizSessions', user.oid, String(lesson.id));
+  if (existing) {
+    const drawn = parseDrawn(existing);
+    if (drawn.length > 0) return drawn;
+  }
+  const questions = await getQuestions(lesson.id);
+  const drawn = drawQuestions(questions, lesson.questionCount, lesson.shuffle);
+  await upsert<IQuizSessionEntity>('quizSessions', {
+    partitionKey: user.oid,
+    rowKey: String(lesson.id),
+    drawn: JSON.stringify(drawn),
+    createdAt: new Date().toISOString()
+  });
+  return drawn;
+}
+
+/** Fragen OHNE Lösungen, in der gezogenen Reihenfolge. */
 app.http('quizGet', {
   route: 'quiz/{lessonId}',
   methods: ['GET'],
@@ -19,27 +54,31 @@ app.http('quizGet', {
     if (!lesson || lesson.type !== 'Quiz') throw new HttpError(404, 'Quiz nicht gefunden.');
     await assertUnlocked(user.oid, lesson.courseId, lessonId);
 
-    const [questions, course, attempts] = await Promise.all([
-      getQuestions(lessonId),
-      getCourse(lesson.courseId),
-      attemptsFor(user.oid, lessonId)
-    ]);
-    return json({
+    const [course, attempts] = await Promise.all([getCourse(lesson.courseId), attemptsFor(user.oid, lessonId)]);
+    const passed = attempts.some(a => a.passed);
+    const base = {
       lessonId,
       passPercent: course?.passPercent ?? 80,
       maxAttempts: lesson.maxAttempts,
       attemptsUsed: attempts.length,
-      questions: questions.map(q => ({ id: q.id, text: q.text, answers: q.answers, multiple: q.correct.length > 1 }))
-    });
+      passed
+    };
+    if (passed || attempts.length >= lesson.maxAttempts) {
+      return json({ ...base, questions: [] });
+    }
+
+    const drawn = await getOrCreateSession(user, lesson);
+    if (drawn.length === 0) throw new HttpError(409, 'Für dieses Quiz sind noch keine gültigen Fragen erfasst.');
+    return json({ ...base, questions: presentQuestions(drawn, await getQuestions(lessonId)) });
   })
 });
 
 interface ISubmit {
   courseId: number;
-  answers: Record<string, number[]>;
+  answers: Record<string, unknown>;
 }
 
-/** Bewertung serverseitig: pro Frage alles oder nichts, Ergebnis in Prozent. */
+/** Bewertung serverseitig gegen die gezogene Sitzung. */
 app.http('quizSubmit', {
   route: 'quiz/{lessonId}/submit',
   methods: ['POST'],
@@ -56,28 +95,29 @@ app.http('quizSubmit', {
     if (attempts.some(a => a.passed)) throw new HttpError(409, 'Dieses Quiz ist bereits bestanden.');
     if (attempts.length >= lesson.maxAttempts) throw new HttpError(409, 'Keine Versuche mehr übrig.');
 
-    const [questions, course] = await Promise.all([getQuestions(lessonId), getCourse(courseId)]);
-    if (questions.length === 0) throw new HttpError(409, 'Für dieses Quiz sind noch keine Fragen erfasst.');
+    const session = await getEntity<IQuizSessionEntity>('quizSessions', user.oid, String(lessonId));
+    const drawn = session ? parseDrawn(session) : [];
+    if (drawn.length === 0) throw new HttpError(409, 'Die Quiz-Sitzung ist abgelaufen. Bitte die Lektion neu laden.');
 
-    const perQuestion: Record<number, boolean> = {};
-    for (const q of questions) {
-      const given = Array.isArray(body.answers?.[String(q.id)]) ? body.answers[String(q.id)].map(Number) : [];
-      const a = [...new Set(given)].sort((x, y) => x - y);
-      const c = [...q.correct].sort((x, y) => x - y);
-      perQuestion[q.id] = a.length === c.length && a.every((v, i) => v === c[i]);
-    }
-    const correct = Object.values(perQuestion).filter(Boolean).length;
-    const percent = Math.round((correct / questions.length) * 100);
+    const [questions, course] = await Promise.all([getQuestions(lessonId), getCourse(courseId)]);
+    const { percent, perQuestion } = gradeQuiz(drawn, questions, body.answers && typeof body.answers === 'object' ? body.answers : {});
     const passed = percent >= (course?.passPercent ?? 80);
-    const now = new Date().toISOString();
+    const now = new Date();
 
     await upsert<IQuizAttemptEntity>('quizAttempts', {
       partitionKey: user.oid,
-      rowKey: `${lessonId}_${Date.now()}`,
+      rowKey: `${lessonId}_${now.getTime()}`,
       lessonId,
       percent,
       passed,
-      createdAt: now
+      createdAt: now.toISOString()
+    });
+    // Nächster Versuch bekommt neu gezogene Fragen
+    await deleteEntity('quizSessions', user.oid, String(lessonId));
+
+    await audit({
+      action: 'quiz_submitted', oid: user.oid, upn: user.upn, courseId, lessonId, courseVersion: course?.version,
+      detail: { percent, passed, attempt: attempts.length + 1, questionIds: drawn.map(d => d.id), passPercent: course?.passPercent }
     });
 
     if (passed) {

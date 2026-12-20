@@ -10,6 +10,7 @@ import CourseView from './views/CourseView';
 import PlayerView from './views/PlayerView';
 import CertificatesView from './views/CertificatesView';
 import AdminView from './views/AdminView';
+import TeamView from './views/TeamView';
 import type { CourseService } from '../services/CourseService';
 import type { LmsApiClient } from '../services/LmsApiClient';
 import type { ICourse, IDashboard, IRoute, ViewName } from '../models';
@@ -86,6 +87,7 @@ export default function App(props: IAppProps): React.ReactElement {
     { view: 'catalog', label: strings.NavCatalog },
     { view: 'certificates', label: strings.NavCertificates }
   ];
+  if (dashboard.teamSize > 0) navItems.push({ view: 'team', label: strings.NavTeam });
   if (dashboard.isAdmin) navItems.push({ view: 'admin', label: strings.NavAdmin });
 
   const activeTop: ViewName = route.view === 'course' || route.view === 'player' ? 'catalog' : route.view;
@@ -114,6 +116,7 @@ export default function App(props: IAppProps): React.ReactElement {
           <PlayerView courseId={route.courseId} lessonId={route.lessonId} />
         )}
         {route.view === 'certificates' && <CertificatesView />}
+        {route.view === 'team' && <TeamView />}
         {route.view === 'admin' && <AdminView />}
       </div>
     </AppContext.Provider>

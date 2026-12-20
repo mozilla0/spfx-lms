@@ -117,6 +117,7 @@ export default class LernportalWebPart extends BaseClientSideWebPart<ILernportal
                     { key: 'start', text: strings.NavStart },
                     { key: 'catalog', text: strings.NavCatalog },
                     { key: 'certificates', text: strings.NavCertificates },
+                    { key: 'team', text: strings.NavTeam },
                     { key: 'admin', text: strings.NavAdmin }
                   ]
                 })

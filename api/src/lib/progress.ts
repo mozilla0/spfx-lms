@@ -1,9 +1,10 @@
 import type { IUser } from './auth.js';
+import { audit } from './audit.js';
 import { getCourse, getCourseLessons, getLesson } from './catalog.js';
 import { HttpError } from './http.js';
 import {
   getEntity, listPartition, upsert, deleteEntity,
-  type ICourseStatusEntity, type IProgressEntity
+  type ICourseStatusEntity, type IProgressEntity, type IQuizAttemptEntity
 } from './storage.js';
 
 /** Fortschritt so, wie ihn der Client erwartet (ILessonProgress im SPFx). */
@@ -62,6 +63,9 @@ export async function startLesson(user: IUser, courseId: number, lessonId: numbe
   };
   entity.updatedAt = now;
   await upsert('progress', entity);
+  if (!existing) {
+    await audit({ action: 'lesson_started', oid: user.oid, upn: user.upn, courseId, lessonId, courseVersion: (await getCourse(courseId))?.version });
+  }
   await recomputeCourse(user, courseId, lessonId);
   return toDto(entity);
 }
@@ -94,11 +98,16 @@ export async function completeLesson(
   };
 
   let complete = c.complete !== false;
+  const version = (await getCourse(courseId))?.version;
+  const wasCompleted = entity.status === 'completed';
 
   if (lesson.type === 'LP-Playlist') {
     const steps = new Set<string>(entity.doneSteps ? (JSON.parse(entity.doneSteps) as string[]) : []);
     if (c.doneStep) {
       if (!lesson.lpAssetIds.includes(c.doneStep)) throw new HttpError(400, 'Unbekannter Schritt.');
+      if (!steps.has(c.doneStep)) {
+        await audit({ action: 'lp_step_done', oid: user.oid, upn: user.upn, courseId, lessonId, courseVersion: version, detail: { step: c.doneStep } });
+      }
       steps.add(c.doneStep);
     }
     entity.doneSteps = JSON.stringify(Array.from(steps));
@@ -113,6 +122,12 @@ export async function completeLesson(
   }
   entity.updatedAt = now;
   await upsert('progress', entity);
+  if (!wasCompleted && entity.status === 'completed') {
+    await audit({
+      action: 'lesson_completed', oid: user.oid, upn: user.upn, courseId, lessonId, courseVersion: version,
+      detail: { type: lesson.type, score: entity.score, timeSeconds: entity.timeSeconds }
+    });
+  }
   await recomputeCourse(user, courseId, lessonId);
   return toDto(entity);
 }
@@ -139,13 +154,16 @@ export async function recomputeCourse(user: IUser, courseId: number, lastLessonI
     lastLessonId: lastLessonId ?? existing?.lastLessonId,
     completedAt: existing?.completedAt,
     validUntil: existing?.validUntil,
+    courseVersion: existing?.courseVersion,
     userName: user.name || existing?.userName,
     upn: user.upn || existing?.upn,
     updatedAt: now.toISOString()
   };
 
-  if (entity.status === 'completed' && existing?.status !== 'completed') {
+  const justCompleted = entity.status === 'completed' && existing?.status !== 'completed';
+  if (justCompleted) {
     entity.completedAt = now.toISOString();
+    entity.courseVersion = course?.version || undefined;
     if (course && course.validMonths > 0) {
       const until = new Date(now);
       until.setMonth(until.getMonth() + course.validMonths);
@@ -153,12 +171,32 @@ export async function recomputeCourse(user: IUser, courseId: number, lastLessonI
     }
   }
   await upsert('courseStatus', entity);
+  if (justCompleted) {
+    await audit({
+      action: 'course_completed', oid: user.oid, upn: entity.upn, courseId, courseVersion: entity.courseVersion,
+      detail: { validUntil: entity.validUntil, lessons: total }
+    });
+  }
   return entity;
 }
 
-/** Rezertifizierung: Fortschritt eines Kurses zurücksetzen (Timer-Job, wenn Gültigkeit abgelaufen). */
-export async function resetCourse(oid: string, courseId: number): Promise<void> {
+/**
+ * Fortschritt eines Kurses zurücksetzen (Timer-Job): bei abgelaufener Gültigkeit oder
+ * wenn eine neue Kursversion neu absolviert werden muss. Das Audit-Log bleibt erhalten.
+ */
+export async function resetCourse(
+  oid: string, courseId: number, reason: 'recertification' | 'new_version', previousVersion?: string
+): Promise<void> {
   const progress = await getCourseProgress(oid, courseId);
   for (const p of progress) await deleteEntity('progress', oid, p.rowKey);
+  // Quiz-Sitzungen und -Versuche gehören zur alten Runde (im Audit-Log bleiben sie erhalten)
+  const lessonIds = new Set((await getCourseLessons(courseId)).map(l => l.id));
+  for (const id of lessonIds) await deleteEntity('quizSessions', oid, String(id));
+  const attempts = await listPartition<IQuizAttemptEntity>('quizAttempts', oid);
+  for (const a of attempts.filter(x => lessonIds.has(x.lessonId))) await deleteEntity('quizAttempts', oid, a.rowKey);
   await deleteEntity('courseStatus', oid, String(courseId));
+  await audit({
+    action: 'course_reset', oid, courseId, courseVersion: (await getCourse(courseId))?.version,
+    detail: { reason, previousVersion }
+  });
 }

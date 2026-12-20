@@ -9,6 +9,7 @@ export interface ICertificateData {
   completedAt: string;
   validUntil?: string;
   responsible?: string;
+  courseVersion?: string;
 }
 
 function date(iso: string): string {
@@ -17,7 +18,7 @@ function date(iso: string): string {
 
 /** Prüfnummer: aus Person, Kurs und Abschlussdatum abgeleitet, damit sie reproduzierbar ist. */
 export function certificateNumber(d: ICertificateData): string {
-  return createHash('sha256').update(`${d.oid}|${d.courseId}|${d.completedAt}`).digest('hex').slice(0, 12).toUpperCase();
+  return createHash('sha256').update(`${d.oid}|${d.courseId}|${d.completedAt}|${d.courseVersion ?? ''}`).digest('hex').slice(0, 12).toUpperCase();
 }
 
 /** Erzeugt ein schlichtes Zertifikat (A4 quer) als PDF. */
@@ -45,7 +46,9 @@ export async function createCertificatePdf(d: ICertificateData): Promise<Uint8Ar
   center('den Kurs', height - 285, 14);
   center(d.courseTitle, height - 325, 22, bold);
   center(`am ${date(d.completedAt)} erfolgreich abgeschlossen hat.`, height - 360, 14);
-  if (d.validUntil) center(`Gültig bis ${date(d.validUntil)}`, height - 395, 12);
+  const meta = [d.courseVersion ? `Kursversion ${d.courseVersion}` : '', d.validUntil ? `Gültig bis ${date(d.validUntil)}` : '']
+    .filter(Boolean).join('  ·  ');
+  if (meta) center(meta, height - 395, 12);
 
   page.drawText(`Prüfnummer ${certificateNumber(d)}`, { x: 60, y: 60, size: 10, font: regular, color: text });
   if (d.responsible) {

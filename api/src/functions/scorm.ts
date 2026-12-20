@@ -9,6 +9,7 @@ import { learnerId, registrationId, safeEqual } from '../lib/pseudonym.js';
 import { getEntity, upsert, type IScormRegistrationEntity } from '../lib/storage.js';
 import { inspectPackage } from '../scorm/manifest.js';
 import { getProvider } from '../scorm/index.js';
+import { audit } from '../lib/audit.js';
 
 const MAX_PACKAGE_BYTES = 95 * 1024 * 1024; // knapp unter dem Request-Limit der Functions
 
@@ -40,7 +41,7 @@ app.http('scormImport', {
   route: 'scorm/import',
   methods: ['POST'],
   authLevel: 'anonymous',
-  handler: authed(async (req, _user, ctx) => {
+  handler: authed(async (req, user, ctx) => {
     const providerId = req.query.get('provider') ?? 'openscorm';
     const courseId = intParam(req.query.get('courseId'), 'courseId');
     const moduleId = intParam(req.query.get('moduleId'), 'moduleId');
@@ -75,6 +76,11 @@ app.http('scormImport', {
       LmsScormAnbieter: provider.id
     });
     ctx.log(`SCORM-Paket «${info.title}» als Lektion ${lessonId} importiert (${provider.id}, ${externalId}).`);
+    await audit({
+      action: 'scorm_imported', oid: user.oid, upn: user.upn, courseId, lessonId,
+      courseVersion: catalog.courses.find(c => c.id === courseId)?.version,
+      detail: { provider: provider.id, externalId, standard: info.standard, fileName }
+    });
     return json({ lessonId, title: info.title }, 201);
   }, { admin: true })
 });

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { PrimaryButton, MessageBar, MessageBarType } from '@fluentui/react';
+import { PrimaryButton, DefaultButton, MessageBar, MessageBarType } from '@fluentui/react';
 import * as strings from 'LernportalWebPartStrings';
 import styles from '../Lernportal.module.scss';
 import { format, useApp } from '../AppContext';
@@ -21,7 +21,11 @@ export default function QuizLesson(props: ILessonProps): React.ReactElement {
   const q = quiz.data;
 
   const attemptsLeft = result ? result.attemptsLeft : Math.max(0, q.maxAttempts - q.attemptsUsed);
-  const alreadyPassed = props.progress?.status === 'completed';
+  const alreadyPassed = q.passed || props.progress?.status === 'completed';
+
+  if (alreadyPassed && !result) {
+    return <MessageBar messageBarType={MessageBarType.success}>{strings.QuizAlreadyPassed}</MessageBar>;
+  }
   const complete = q.questions.every(question => (answers[question.id] ?? []).length > 0);
 
   const toggle = (questionId: number, index: number, multiple: boolean): void => {
@@ -43,6 +47,7 @@ export default function QuizLesson(props: ILessonProps): React.ReactElement {
       if (res.passed) {
         props.onProgress({ lessonId: props.lesson.id, courseId: props.courseId, status: 'completed', score: res.percent });
       }
+
     } catch (e) {
       setError(e);
     } finally {
@@ -87,7 +92,17 @@ export default function QuizLesson(props: ILessonProps): React.ReactElement {
       )}
       {error !== undefined && <ErrorBox error={error} />}
 
-      {!alreadyPassed && !result?.passed && (
+      {result && !result.passed && attemptsLeft > 0 && (
+        <div className={styles.actions}>
+          <DefaultButton
+            text={strings.QuizNewAttempt}
+            onClick={() => { setResult(undefined); setAnswers({}); quiz.reload(); }}
+          />
+          <span className={styles.subtle}>{format(strings.QuizAttemptsLeft, attemptsLeft)}</span>
+        </div>
+      )}
+
+      {!alreadyPassed && !result && (
         <div className={styles.actions}>
           {attemptsLeft > 0 ? (
             <>

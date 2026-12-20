@@ -26,6 +26,8 @@ export interface ICourseStatusEntity {
   lastLessonId?: number;
   completedAt?: string;
   validUntil?: string;
+  /** Kursversion zum Zeitpunkt des Abschlusses */
+  courseVersion?: string;
   userName?: string;
   upn?: string;
   updatedAt: string;
@@ -61,7 +63,30 @@ export interface IScormRegistrationEntity {
   createdAt: string;
 }
 
-export type TableName = 'progress' | 'courseStatus' | 'assignments' | 'quizAttempts' | 'scormRegistrations';
+export interface IQuizSessionEntity {
+  partitionKey: string; // oid
+  rowKey: string; // lessonId
+  /** JSON: [{ id, perm }] – gezogene Fragen und Antwort-Reihenfolge */
+  drawn: string;
+  createdAt: string;
+}
+
+export interface IAuditEntity {
+  partitionKey: string; // Monat «YYYY-MM»
+  rowKey: string; // `${ISO-Zeitstempel}_${Zufall}` → chronologisch sortiert
+  at: string;
+  action: string;
+  oid: string;
+  upn?: string;
+  courseId?: number;
+  courseVersion?: string;
+  lessonId?: number;
+  detail?: string; // JSON
+}
+
+export type TableName =
+  | 'progress' | 'courseStatus' | 'assignments' | 'quizAttempts' | 'scormRegistrations'
+  | 'quizSessions' | 'auditLog';
 
 const clients = new Map<TableName, Promise<TableClient>>();
 
@@ -103,6 +128,20 @@ export async function listPartition<T extends object>(name: TableName, pk: strin
   for await (const e of client.listEntities<T>({ queryOptions: { filter: odata`PartitionKey eq ${pk}` } })) {
     result.push(e as unknown as T);
   }
+  return result;
+}
+
+/** Fügt eine Zeile ein; schlägt fehl, wenn sie schon existiert (für das Audit-Log). */
+export async function insert<T extends object>(name: TableName, entity: T & { partitionKey: string; rowKey: string }): Promise<void> {
+  const client = await table(name);
+  await client.createEntity(entity as TableEntity<T>);
+}
+
+export async function queryPartition<T extends object>(name: TableName, pk: string, filter?: string): Promise<T[]> {
+  const client = await table(name);
+  const result: T[] = [];
+  const f = filter ? `PartitionKey eq '${pk.replace(/'/g, "''")}' and (${filter})` : `PartitionKey eq '${pk.replace(/'/g, "''")}'`;
+  for await (const e of client.listEntities<T>({ queryOptions: { filter: f } })) result.push(e as unknown as T);
   return result;
 }
 

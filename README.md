@@ -47,10 +47,14 @@ flowchart LR
   Microsoft-Playlist (Learning Pathways), SCORM und Quiz
 - **Pflichtschulungen:** Zuweisung über Entra-Gruppen, Frist pro Kurs, Rezertifizierung nach Ablauf,
   optionale Erinnerungsmails
-- **Quiz:** Fragen in einer gesperrten SharePoint-Liste, Bewertung nur in der API, begrenzte Versuche
-- **Zertifikate** als PDF mit Gültigkeit und Prüfnummer
+- **Quiz:** Fragen in einer gesperrten SharePoint-Liste, Bewertung nur in der API, begrenzte Versuche,
+  Fragepools mit Zufallsauswahl pro Versuch, gemischte Fragen und Antworten
+- **Zertifikate** als PDF mit Kursversion, Gültigkeit und Prüfnummer
+- **Nachweise:** Kursversion wird beim Abschluss gespeichert, Audit-Log aller relevanten Ereignisse,
+  auf Wunsch Neuabsolvierung bei neuer Kursversion
+- **Mein Team:** Vorgesetzte sehen den Stand der Pflichtschulungen ihrer direkt Unterstellten (ohne Punkte), CSV-Export
 - **SCORM-Import** für Admins: Paket prüfen (`imsmanifest.xml`), Dienst wählen, als Lektion anlegen
-- **Auswertung** `GET /api/reports/completions` (JSON oder CSV) für Admins und Power BI
+- **Auswertung** `GET /api/reports/completions` und `GET /api/reports/audit` (JSON oder CSV) für Admins und Power BI
 
 ## Mockup
 
@@ -90,6 +94,7 @@ flowchart LR
     Typen --> T4["Quiz<br/>Bewertung in der API"]
     Player -- "alle Lektionen erledigt" --> Zert["Zertifikat als PDF"]
     Start --> Zert
+    Team["Mein Team<br/>nur Vorgesetzte"] --> TeamCsv["CSV-Export"]
     Admin["Verwaltung<br/>nur LMS.Admin"] --> Import["SCORM-Import"]
 ```
 
@@ -117,6 +122,7 @@ stateDiagram-v2
     InBearbeitung --> Ueberfaellig: Frist abgelaufen
     Ueberfaellig --> Abgeschlossen: nachgeholt
     Abgeschlossen --> Zugewiesen: Zertifikat abgelaufen (Rezertifizierung)
+    Abgeschlossen --> Zugewiesen: neue Kursversion (falls verlangt)
     Ueberfaellig: Überfällig, Erinnerung wöchentlich
     InBearbeitung: In Bearbeitung, Erinnerung ab 7 Tage vor Frist
 ```
@@ -138,6 +144,8 @@ erDiagram
     LEKTIONEN ||--o{ progress : "Stand pro Person"
     LEKTIONEN ||--o{ quizAttempts : Versuche
     LEKTIONEN ||--o{ scormRegistrations : "SCORM"
+    LEKTIONEN ||--o| quizSessions : "gezogene Fragen"
+    KURSE ||--o{ auditLog : Nachweise
 
     KURSE {
         text Title
@@ -146,17 +154,22 @@ erDiagram
         number LmsFristTage
         number LmsGueltigMonate
         number LmsBestehenProzent
+        text LmsVersion
+        bool LmsVersionErzwingen
     }
     LEKTIONEN {
         choice LmsTyp
         number LmsReihenfolge
         text LmsExterneId
         choice LmsScormAnbieter
+        number LmsAnzahlFragen
+        bool LmsMischen
     }
     QUIZFRAGEN {
         text Title
         note LmsAntworten
         text LmsKorrekt
+        text LmsPool
     }
     progress {
         string PartitionKey "oid"
@@ -169,6 +182,14 @@ erDiagram
         string RowKey "courseId"
         number percent
         datetime validUntil
+        string courseVersion
+    }
+    auditLog {
+        string PartitionKey "YYYY-MM"
+        string RowKey "Zeitstempel"
+        string action
+        string oid
+        string courseVersion
     }
     assignments {
         string PartitionKey "oid"
@@ -237,5 +258,7 @@ cp local.settings.sample.json local.settings.json && npm start
 - OpenSCORM ist noch nicht angebunden (siehe oben).
 - SCORM 2004 mit Sequencing und cmi5 nur über SCORM Cloud.
 - Video-Fortschritt wird nicht automatisch gemessen; die Lektion schliesst man mit «Lektion abschliessen».
-- Team-Auswertungen für Vorgesetzte laufen über die Reporting-API bzw. Power BI, nicht im Webpart.
+- «Mein Team» zeigt nur direkt Unterstellte (Entra-Attribut «Manager»), keine ganzen Hierarchien.
+- Das Audit-Log liegt in Table Storage; für revisionssichere Aufbewahrung regelmässig in einen
+  Blob-Container mit Unveränderlichkeitsrichtlinie exportieren.
 - Mehrsprachigkeit: Texte liegen in `spfx/src/webparts/lernportal/loc/` (Deutsch CH als Standard).
