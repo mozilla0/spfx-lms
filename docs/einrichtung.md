@@ -91,7 +91,30 @@ Bestehende Websites: `New-LmsLists.ps1` erneut ausführen, es ergänzt nur die n
 Das Script ist idempotent und kann regelmässig laufen. Viele Microsoft-Seiten lassen sich nicht
 einbetten; der Player bietet darum immer «In neuem Tab öffnen».
 
-## 7. SCORM Cloud
+## 7. Audit-Archiv (WORM)
+
+```powershell
+# 1. Einrichten und testen – Richtlinie bleibt ungesperrt
+./provisioning/New-AuditArchive.ps1 -SubscriptionId <id> -ResourceGroupName rg-lms `
+    -StorageAccountName stlmsaudit01 -RetentionDays <Tage> -FunctionPrincipalId <Principal-ID der Function App> -WhatIf
+```
+
+Danach ohne `-WhatIf` ausführen und die ausgegebenen App Settings in der Function App setzen
+(`LMS_AUDIT_ARCHIVE_URL`, `LMS_AUDIT_ARCHIVE_CONTAINER`, `LMS_AUDIT_ARCHIVE_START`).
+
+Test: Timer `auditExport` im Portal manuell ausführen («Test/Run»), dann
+`GET /api/reports/audit/verify?from=<Starttag>&to=<gestern>` aufrufen – Ergebnis muss `"ok": true` sein.
+
+```powershell
+# 2. Wenn alles stimmt: Richtlinie sperren (UNWIDERRUFLICH)
+./provisioning/New-AuditArchive.ps1 … -Lock
+```
+
+Die Aufbewahrungsdauer (`-RetentionDays`) ist eine fachliche Vorgabe: mit Archivierung und Datenschutz
+klären, bevor gesperrt wird. Eine gesperrte Frist lässt sich nur verlängern, nie verkürzen.
+Auskunfts- und Löschbegehren betreffen dann nur Table Storage; die Archivdateien bleiben bis zum Fristende.
+
+## 8. SCORM Cloud
 
 1. App-ID und Secret Key in der SCORM-Cloud-Konsole erstellen und als App Settings hinterlegen.
 2. Webhook (Registration Postback) auf

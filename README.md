@@ -25,12 +25,14 @@ flowchart LR
 
     subgraph AZ["Azure"]
         API["Azure Functions<br/>LMS-API"]
-        T[("Table Storage<br/>Fortschritt · Zuweisungen")]
+        T[("Table Storage<br/>Fortschritt · Zuweisungen · Audit")]
+        WORM[("Blob-Archiv (WORM)<br/>Audit-Log mit Hash-Kette")]
     end
 
     WP -- "lesen (Rechte des Benutzers)" --> L
     WP -- "Entra-Token" --> API
     API --> T
+    API -- "nächtlich" --> WORM
     API -- "Graph · Sites.Selected" --> L
     API -- "Graph · Sites.Selected" --> Q
     API -- "Graph" --> G["Entra-Gruppen<br/>Pflichtschulungen"]
@@ -51,7 +53,8 @@ flowchart LR
   Fragepools mit Zufallsauswahl pro Versuch, gemischte Fragen und Antworten
 - **Zertifikate** als PDF mit Kursversion, Gültigkeit und Prüfnummer
 - **Nachweise:** Kursversion wird beim Abschluss gespeichert, Audit-Log aller relevanten Ereignisse,
-  auf Wunsch Neuabsolvierung bei neuer Kursversion
+  auf Wunsch Neuabsolvierung bei neuer Kursversion; nächtlicher Export in ein unveränderliches
+  Blob-Archiv mit Hash-Kette und Prüf-Endpoint
 - **Mein Team:** Vorgesetzte sehen den Stand der Pflichtschulungen ihrer direkt Unterstellten (ohne Punkte), CSV-Export
 - **SCORM-Import** für Admins: Paket prüfen (`imsmanifest.xml`), Dienst wählen, als Lektion anlegen
 - **Auswertung** `GET /api/reports/completions` und `GET /api/reports/audit` (JSON oder CSV) für Admins und Power BI
@@ -259,6 +262,6 @@ cp local.settings.sample.json local.settings.json && npm start
 - SCORM 2004 mit Sequencing und cmi5 nur über SCORM Cloud.
 - Video-Fortschritt wird nicht automatisch gemessen; die Lektion schliesst man mit «Lektion abschliessen».
 - «Mein Team» zeigt nur direkt Unterstellte (Entra-Attribut «Manager»), keine ganzen Hierarchien.
-- Das Audit-Log liegt in Table Storage; für revisionssichere Aufbewahrung regelmässig in einen
-  Blob-Container mit Unveränderlichkeitsrichtlinie exportieren.
+- Das Audit-Log wird erst in der Nacht ins unveränderliche Archiv exportiert; Einträge des laufenden
+  Tages liegen bis dahin nur in Table Storage.
 - Mehrsprachigkeit: Texte liegen in `spfx/src/webparts/lernportal/loc/` (Deutsch CH als Standard).

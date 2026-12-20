@@ -57,6 +57,8 @@ Alle Routen unter `/api`, Authentifizierung mit Entra-Token (Scope `user_imperso
 | GET | `team/overview` | Pflichtschulungen der direkt Unterstellten |
 | GET | `reports/completions[?format=csv]` | Auswertung (Admin) |
 | GET | `reports/audit?from=…&to=…[&userId][&courseId][&format=csv]` | Audit-Log (Admin) |
+| GET | `reports/audit/verify?from=YYYY-MM-DD&to=YYYY-MM-DD` | Archiv prüfen: Hash-Kette, Vollständigkeit (Admin) |
+| Timer | täglich 02:30 | Audit-Log des Vortags ins WORM-Archiv |
 | Timer | täglich 05:15 | Zuweisungen, Rezertifizierung, Erinnerungen |
 
 ## Nachweise und Kursversionen
@@ -68,6 +70,27 @@ Alle Routen unter `/api`, Authentifizierung mit Entra-Token (Scope `user_imperso
   (Prozent, bestanden, Versuch, gezogene Fragen), `course_completed`, `course_reset` (Grund, alte Version),
   `certificate_issued` (Prüfnummer), `assignment_created`, `scorm_imported`.
 - Beim Zurücksetzen gehen Fortschritt und Quiz-Versuche der alten Runde verloren, das Audit-Log bleibt.
+
+## Audit-Archiv (WORM)
+
+```
+Table Storage auditLog ──(täglich 02:30)──► Blob-Container «audit-archive»
+                                            Aufbewahrungsrichtlinie (zeitbasiert, gesperrt)
+                                            2027/01/2027-01-05.jsonl
+                                            2027/01/2027-01-06.jsonl  …
+```
+
+- Pro UTC-Tag eine JSON-Lines-Datei. Zeile 0 ist eine Kopfzeile (Tag, Anzahl Einträge, Exportzeit),
+  danach die Audit-Einträge in zeitlicher Reihenfolge.
+- **Hash-Kette:** Jede Zeile enthält `prevHash` und `hash = SHA-256(prevHash | Nummer | Inhalt)`.
+  Die erste Zeile eines Tages verweist auf den letzten Hash des Vortags, die allererste auf `000…0`.
+  Fehlende Tage, entfernte oder veränderte Zeilen fallen bei der Prüfung auf.
+- Tage ohne Einträge erzeugen trotzdem eine Datei, damit die Kette lückenlos bleibt.
+- Dateien werden nur geschrieben, wenn sie noch nicht existieren (`If-None-Match: *`). Fällt ein Lauf aus,
+  holt der nächste die fehlenden Tage nach (max. 31 pro Lauf).
+- Der Container hat eine zeitbasierte Aufbewahrungsrichtlinie: Dateien sind während der Frist weder
+  änderbar noch löschbar, auch nicht für Administratoren. Zugriff nur über Entra ID (kein Kontoschlüssel).
+- `reports/audit/verify` prüft einen Zeitraum und meldet pro Tag Fehler.
 
 ## Fragepools
 

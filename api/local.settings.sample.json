@@ -10,6 +10,11 @@
 
     "LMS_TABLES_CONNECTION": "UseDevelopmentStorage=true",
 
+    "LMS_AUDIT_ARCHIVE_URL": "",
+    "LMS_AUDIT_ARCHIVE_CONNECTION": "UseDevelopmentStorage=true",
+    "LMS_AUDIT_ARCHIVE_CONTAINER": "audit-archive",
+    "LMS_AUDIT_ARCHIVE_START": "",
+
     "LMS_SITE_ID": "<contoso.sharepoint.com,site-guid,web-guid>",
     "LMS_PSEUDONYM_SECRET": "<zufälliger langer Wert aus Key Vault>",
 
