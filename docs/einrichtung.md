@@ -1,5 +1,7 @@
 # Einrichtung
 
+> **Fertige Pakete:** Unter *Releases* auf GitHub liegen `lernwerk.sppkg` und `lernwerk-api.zip` zum Herunterladen – sie werden beim Veröffentlichen eines Releases automatisch gebaut.
+
 ## 1. App-Registrierung für die API
 
 **Per Script (empfohlen):** legt alles unten Beschriebene an, inklusive Logo, und kann der Managed
