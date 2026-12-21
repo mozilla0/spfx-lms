@@ -7,8 +7,10 @@
     Idempotent. Legt an bzw. aktualisiert:
     - Ressourcengruppe und Storage Account (Functions-Laufzeit und Tabellen des LMS)
     - Hosting-Plan:
-        Dedicated (Standard): App Service Plan Linux, «Always On» – kein Kaltstart, fixe Monatskosten
-        WindowsConsumption:   Verbrauchsplan Windows – günstig, aber Kaltstart nach Leerlauf
+        WindowsConsumption (Standard): Verbrauchsplan – ohne Aufrufe keine Kosten, abgerechnet wird nur
+                                       die Laufzeit; nach Leerlauf dauert der erste Aufruf etwas länger
+        Dedicated:                     App Service Plan Linux mit «Always On» – kein Kaltstart, fixe Monatskosten
+    - Run-from-Package (WEBSITE_RUN_FROM_PACKAGE=1): verkürzt den Kaltstart auf dem Verbrauchsplan deutlich
     - Function App (Node 24, Functions v4) mit systemzugewiesener Managed Identity
     - App Settings inkl. erzeugter Secrets (werden nie überschrieben, wenn sie schon existieren)
     - CORS für SharePoint
@@ -45,7 +47,7 @@ param(
     [Parameter(Mandatory)] [string] $SharePointHost,
     [Parameter(Mandatory)] [string] $SitePath,
     [string] $Location = 'switzerlandnorth',
-    [ValidateSet('Dedicated', 'WindowsConsumption')] [string] $Plan = 'Dedicated',
+    [ValidateSet('WindowsConsumption', 'Dedicated')] [string] $Plan = 'WindowsConsumption',
     [string] $PlanSku = 'B1',
     [string] $StorageAccountName,
     [string] $SiteId,
@@ -172,6 +174,11 @@ try {
         LMS_TABLES_CONNECTION = $conn
         LMS_PORTAL_URL        = $portal
         WEBSITE_TIME_ZONE     = $(if ($Plan -eq 'Dedicated') { 'Europe/Zurich' } else { 'W. Europe Standard Time' })
+    }
+    if ($Plan -eq 'WindowsConsumption') {
+        # Paket direkt aus dem Zip ausführen statt entpacken: schnellerer Kaltstart
+        $settings['WEBSITE_RUN_FROM_PACKAGE'] = '1'
+        $settings['WEBSITE_NODE_DEFAULT_VERSION'] = '~24'
     }
     if ($SiteId) { $settings['LMS_SITE_ID'] = $SiteId }
     if ($AuditArchiveUrl) { $settings['LMS_AUDIT_ARCHIVE_URL'] = $AuditArchiveUrl }

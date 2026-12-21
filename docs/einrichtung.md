@@ -39,8 +39,10 @@ Benötigt die Module `Microsoft.Graph.Authentication`, `Microsoft.Graph.Applicat
     -SharePointHost contoso.sharepoint.com -SitePath /sites/app-lms -WhatIf
 ```
 
-Standard ist ein **Dedicated-Plan (App Service B1, Linux) mit «Always On»**: kein Kaltstart, dafür fixe
-Monatskosten. Mit `-Plan WindowsConsumption` wird es günstiger, dafür startet die API nach Leerlauf langsamer.
+Standard ist der **Windows-Verbrauchsplan**: Ohne Aufrufe entstehen keine Kosten für die Rechenzeit,
+abgerechnet wird nur die tatsächliche Laufzeit. Nach längerem Leerlauf dauert der erste Aufruf etwas
+länger (Kaltstart); «Run from Package» hält ihn kurz. Wer keinen Kaltstart will und fixe Kosten in Kauf
+nimmt, nimmt `-Plan Dedicated` (App Service B1 mit «Always On»).
 Node 24, weil Microsoft den Support für Node 22 am 30. April 2027 beendet. Das Script legt Storage,
 Function App, Managed Identity, App Settings (inkl. erzeugter Secrets) und CORS an, baut die API und
 deployt sie. Am Schluss gibt es die API-Adresse für das Webpart und die nächsten Befehle aus.
@@ -48,7 +50,7 @@ deployt sie. Am Schluss gibt es die API-Adresse für das Webpart und die nächst
 **Von Hand:**
 
 
-1. Function App anlegen: Linux, Node 24, Dedicated-Plan mit «Always On» (oder Windows-Verbrauchsplan), Region Schweiz Nord.
+1. Function App anlegen: Windows-Verbrauchsplan, Node 24, Region Schweiz Nord, `WEBSITE_RUN_FROM_PACKAGE=1`.
 2. Systemzugewiesene Managed Identity aktivieren.
 3. App Settings gemäss [`api/local.settings.sample.json`](../api/local.settings.sample.json) setzen.
    Secrets (`LMS_PSEUDONYM_SECRET`, `SCORMCLOUD_SECRET_KEY`, `SCORM_WEBHOOK_SECRET`) als Key-Vault-Referenzen.
