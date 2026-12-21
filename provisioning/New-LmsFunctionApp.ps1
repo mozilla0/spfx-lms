@@ -153,9 +153,11 @@ try {
 
     if (-not $app) { Write-Log 'Vorschau beendet (Function App existiert noch nicht).'; return }
 
-    if ($Plan -eq 'Dedicated' -and $PSCmdlet.ShouldProcess($Name, 'Always On aktivieren, HTTPS erzwingen, FTP aus')) {
-        Invoke-Az @('functionapp', 'config', 'set', '-g', $ResourceGroupName, '-n', $Name, '--always-on', 'true', '--ftps-state', 'Disabled', '--min-tls-version', '1.2') | Out-Null
+    if ($PSCmdlet.ShouldProcess($Name, 'Nur HTTPS zulassen')) {
         Invoke-Az @('functionapp', 'update', '-g', $ResourceGroupName, '-n', $Name, '--set', 'httpsOnly=true') | Out-Null
+    }
+    if ($Plan -eq 'Dedicated' -and $PSCmdlet.ShouldProcess($Name, 'Always On aktivieren, FTP aus')) {
+        Invoke-Az @('functionapp', 'config', 'set', '-g', $ResourceGroupName, '-n', $Name, '--always-on', 'true', '--ftps-state', 'Disabled', '--min-tls-version', '1.2') | Out-Null
     }
 
     # --- Managed Identity ------------------------------------------------------
