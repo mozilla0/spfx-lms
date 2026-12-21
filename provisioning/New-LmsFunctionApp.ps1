@@ -129,7 +129,8 @@ try {
     if (-not $app) {
         if ($PSCmdlet.ShouldProcess($Name, "Function App ($Plan, Node 24) anlegen")) {
             $create = @('functionapp', 'create', '-g', $ResourceGroupName, '-n', $Name, '--storage-account', $StorageAccountName,
-                '--runtime', 'node', '--runtime-version', '24', '--functions-version', '4')
+                '--runtime', 'node', '--runtime-version', '24')
+            if ($Plan -ne 'Flex') { $create += @('--functions-version', '4') }
             if ($Plan -eq 'Flex') {
                 # Ohne --always-ready: skaliert auf null, keine Grundkosten
                 $create += @('--flexconsumption-location', $Location, '--instance-memory', "$InstanceMemoryMB")
