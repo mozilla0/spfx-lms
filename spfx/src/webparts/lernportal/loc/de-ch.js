@@ -206,6 +206,10 @@ define([], function () {
     "CertPosBottomLeft": "Unten links",
     "CertPosTopRight": "Oben rechts",
     "CertPosTopLeft": "Oben links",
+    "CertApiSees": "Die API sieht:",
+    "CertSettingsFile": "Einstellungen",
+    "CertApiFolder": "Ordner",
+    "CertApiNoFiles": "keine Dateien",
     "AdminNoAccess": "Für diese Ansicht brauchst du die Rolle LMS-Admin."
   };
 });

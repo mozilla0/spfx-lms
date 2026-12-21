@@ -5,6 +5,7 @@ import styles from '../Lernportal.module.scss';
 import { useApp } from '../AppContext';
 import { ErrorBox, Loading } from '../shared/Shared';
 import type { BrandingImage, IBrandingState, ICertificateSettings } from '../../services/BrandingService';
+import type { IBrandingStatus } from '../../services/LmsApiClient';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -16,6 +17,7 @@ export default function CertificateAdmin(): React.ReactElement {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<unknown>(undefined);
   const [done, setDone] = React.useState<string | undefined>(undefined);
+  const [status, setStatus] = React.useState<IBrandingStatus | null | undefined>(undefined);
   const logoInput = React.useRef<HTMLInputElement>(null);
   const bgInput = React.useRef<HTMLInputElement>(null);
   const decorInput = React.useRef<HTMLInputElement>(null);
@@ -182,10 +184,26 @@ export default function CertificateAdmin(): React.ReactElement {
             onClick={() => {
               setError(undefined);
               api.previewCertificate().catch(e => setError(e));
+              api.getBrandingStatus().then(setStatus).catch(() => setStatus(undefined));
             }}
           />
         </div>
         <span className={styles.subtle} style={{ fontSize: 13 }}>{strings.CertPreviewHint}</span>
+        {status && (
+          <MessageBar messageBarType={status.errors.length || (state?.logoUrl && !status.loaded.logo) ? MessageBarType.warning : MessageBarType.info}>
+            <div>
+              <strong>{strings.CertApiSees}</strong>{' '}
+              {[
+                [strings.CertLogo, status.loaded.logo],
+                [strings.CertDecor, status.loaded.dekor],
+                [strings.CertBackground, status.loaded.hintergrund],
+                [strings.CertSettingsFile, status.loaded.einstellungen]
+              ].map(([label, ok]) => `${label} ${ok ? '✓' : '✗'}`).join(' · ')}
+            </div>
+            <div>{strings.CertApiFolder} {status.folder}: {status.files.length ? status.files.join(', ') : strings.CertApiNoFiles}</div>
+            {status.errors.map(e => <div key={e}>{e}</div>)}
+          </MessageBar>
+        )}
       </section>
 
       {error !== undefined && <ErrorBox error={error} />}

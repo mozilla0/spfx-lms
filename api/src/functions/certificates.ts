@@ -1,10 +1,10 @@
 import { app } from '@azure/functions';
-import { HttpError, authed, intParam } from '../lib/http.js';
+import { HttpError, authed, intParam, json } from '../lib/http.js';
 import { getCatalog } from '../lib/catalog.js';
 import { certificateNumber, createCertificatePdf, type ICertificateData } from '../lib/certificate.js';
 import { audit } from '../lib/audit.js';
 import { getEntity, type ICourseStatusEntity } from '../lib/storage.js';
-import { clearBrandingCache, getCertificateBranding } from '../lib/certificateBranding.js';
+import { clearBrandingCache, getBrandingDiagnostics, getCertificateBranding } from '../lib/certificateBranding.js';
 
 /** Zertifikat als PDF – nur für abgeschlossene Kurse der angemeldeten Person. */
 app.http('certificatePdf', {
@@ -70,5 +70,15 @@ app.http('certificatePreview', {
       body: pdf,
       headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="Zertifikat-Vorschau.pdf"', 'Cache-Control': 'no-store' }
     };
+  }, { admin: true })
+});
+
+app.http('certificateBrandingStatus', {
+  route: 'certificate-branding',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: authed(async () => {
+    clearBrandingCache();
+    return json((await getBrandingDiagnostics()) ?? null);
   }, { admin: true })
 });

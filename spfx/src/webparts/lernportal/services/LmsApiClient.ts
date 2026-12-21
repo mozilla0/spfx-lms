@@ -71,6 +71,11 @@ export class LmsApiClient {
   }
 
   /** Personenvorschläge für die Auswahl (nur LMS-Admins). */
+  /** Was die API im Ordner der Zertifikatsgestaltung findet (nur LMS-Admins). */
+  public async getBrandingStatus(): Promise<IBrandingStatus | null> {
+    return this._json('GET', '/certificate-branding');
+  }
+
   public async searchUsers(search: string): Promise<Array<{ oid: string; name?: string; upn?: string; mail?: string; jobTitle?: string }>> {
     return this._json('GET', `/manage/users?search=${encodeURIComponent(search.trim())}`);
   }
@@ -136,4 +141,12 @@ export class LmsApiClient {
     }
     return `Die LMS-API hat mit HTTP ${res.status} geantwortet.`;
   }
+}
+
+export interface IBrandingStatus {
+  folder: string;
+  libraryFound: boolean;
+  files: string[];
+  loaded: { logo: boolean; dekor: boolean; hintergrund: boolean; einstellungen: boolean };
+  errors: string[];
 }

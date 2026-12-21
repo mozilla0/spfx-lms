@@ -216,6 +216,10 @@ declare interface ILernportalWebPartStrings {
   CertPosBottomLeft: string;
   CertPosTopRight: string;
   CertPosTopLeft: string;
+  CertApiSees: string;
+  CertSettingsFile: string;
+  CertApiFolder: string;
+  CertApiNoFiles: string;
   AdminNoAccess: string;
 }
 

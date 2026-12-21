@@ -58,7 +58,19 @@ interface ILoaded {
   background?: IImage;
   decor?: IImage;
   settings: IBrandingSettings;
+  diagnostics?: IBrandingDiagnostics;
 }
+
+/** Was die API beim Laden gefunden hat – für die Anzeige im Webpart. */
+export interface IBrandingDiagnostics {
+  folder: string;
+  libraryFound: boolean;
+  files: string[];
+  loaded: { logo: boolean; dekor: boolean; hintergrund: boolean; einstellungen: boolean };
+  errors: string[];
+}
+
+const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 let cache: { at: number; value: ILoaded } | undefined;
 
@@ -91,32 +103,65 @@ async function loadFiles(): Promise<ILoaded> {
   const folder = (process.env.LMS_CERT_FOLDER ?? 'Lernmedien/Zertifikat').replace(/^\/+|\/+$/g, '');
   const [libraryName, ...rest] = folder.split('/');
   const subPath = rest.join('/');
-  const drives = await graph<{ value: Array<{ id: string; name: string }> }>(`/sites/${config.siteId}/drives?$select=id,name`);
-  const drive = drives.value.find(d => d.name.toLowerCase() === libraryName.toLowerCase());
-  if (!drive) return { settings: {} };
+  const diagnostics: IBrandingDiagnostics = {
+    folder,
+    libraryFound: false,
+    files: [],
+    loaded: { logo: false, dekor: false, hintergrund: false, einstellungen: false },
+    errors: []
+  };
+  // Bibliothek über Anzeigename oder URL-Namen finden (webUrl endet auf den URL-Namen).
+  const drives = await graph<{ value: Array<{ id: string; name: string; webUrl?: string }> }>(`/sites/${config.siteId}/drives?$select=id,name,webUrl`);
+  const wanted = libraryName.toLowerCase();
+  const drive =
+    drives.value.find(d => d.name.toLowerCase() === wanted) ??
+    drives.value.find(d => decodeURIComponent(d.webUrl ?? '').toLowerCase().replace(/\/+$/, '').endsWith(`/${wanted}`));
+  if (!drive) {
+    diagnostics.errors.push(`Bibliothek «${libraryName}» nicht gefunden (vorhanden: ${drives.value.map(d => d.name).join(', ') || 'keine'}).`);
+    return { settings: {}, diagnostics };
+  }
+  diagnostics.libraryFound = true;
   const children = await graph<{ value: IDriveItem[] }>(
     subPath ? `/drives/${drive.id}/root:/${encodeURI(subPath)}:/children?$select=id,name,file` : `/drives/${drive.id}/root/children?$select=id,name,file`
-  ).catch(() => ({ value: [] as IDriveItem[] }));
+  ).catch((e: unknown) => {
+    diagnostics.errors.push(`Ordner «${folder}» nicht lesbar: ${message(e)}`);
+    return { value: [] as IDriveItem[] };
+  });
+  diagnostics.files = children.value.filter(i => i.file).map(i => i.name);
 
-  const pick = async (base: string): Promise<IImage | undefined> => {
+  // Jede Datei einzeln laden: ein Fehler bei einer Datei soll die anderen nicht verhindern.
+  const pick = async (base: 'logo' | 'dekor' | 'hintergrund'): Promise<IImage | undefined> => {
     const item = children.value.find(i => i.file && /\.(png|jpe?g)$/i.test(i.name) && i.name.toLowerCase().replace(/\.(png|jpe?g)$/, '') === base);
     if (!item) return undefined;
-    const bytes = await download(drive.id, item.id);
-    const type = imageType(bytes);
-    return type ? { bytes, type } : undefined;
+    try {
+      const bytes = await download(drive.id, item.id);
+      const type = imageType(bytes);
+      if (!type) {
+        diagnostics.errors.push(`${item.name}: kein gültiges PNG oder JPG.`);
+        return undefined;
+      }
+      diagnostics.loaded[base] = true;
+      return { bytes, type };
+    } catch (e) {
+      diagnostics.errors.push(`${item.name}: ${message(e)}`);
+      return undefined;
+    }
   };
   const readSettings = async (): Promise<IBrandingSettings> => {
     const item = children.value.find(i => i.file && i.name.toLowerCase() === 'einstellungen.json');
     if (!item) return {};
     try {
       const parsed = JSON.parse(new TextDecoder().decode(await download(drive.id, item.id))) as IBrandingSettings;
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch {
+      if (!parsed || typeof parsed !== 'object') return {};
+      diagnostics.loaded.einstellungen = true;
+      return parsed;
+    } catch (e) {
+      diagnostics.errors.push(`${item.name}: ${message(e)}`);
       return {};
     }
   };
   const [logo, background, decor, settings] = await Promise.all([pick('logo'), pick('hintergrund'), pick('dekor'), readSettings()]);
-  return { logo, background, decor, settings };
+  return { logo, background, decor, settings, diagnostics };
 }
 
 export async function getCertificateBranding(): Promise<ICertificateBranding> {
@@ -124,9 +169,18 @@ export async function getCertificateBranding(): Promise<ICertificateBranding> {
     let value: ILoaded = { settings: {} };
     try {
       value = await loadFiles();
-    } catch {
+    } catch (e) {
       // Ohne Logo/Hintergrund weiter – das Zertifikat soll nie an der Gestaltung scheitern.
-      value = { settings: {} };
+      value = {
+        settings: {},
+        diagnostics: {
+          folder: process.env.LMS_CERT_FOLDER ?? 'Lernmedien/Zertifikat',
+          libraryFound: false,
+          files: [],
+          loaded: { logo: false, dekor: false, hintergrund: false, einstellungen: false },
+          errors: [message(e)]
+        }
+      };
     }
     cache = { at: Date.now(), value };
   }
@@ -152,6 +206,12 @@ export function resolveBranding(loaded: ILoaded, env: Record<string, string | un
     issuer: (s.issuer ?? env.LMS_CERT_ISSUER ?? '').trim() || undefined,
     border: borderSetting === 'false' ? false : borderSetting === 'true' ? true : !loaded.background
   };
+}
+
+/** Diagnose des letzten Ladens (lädt neu, falls nötig). */
+export async function getBrandingDiagnostics(): Promise<IBrandingDiagnostics | undefined> {
+  await getCertificateBranding();
+  return cache?.value.diagnostics;
 }
 
 /** Für Tests und nach dem Hochladen neuer Dateien über die Vorschau. */
