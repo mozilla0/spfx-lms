@@ -180,6 +180,29 @@ declare interface ILernportalWebPartStrings {
   LearnerChoose: string;
   AdminChooseFile: string;
   AdminNoFile: string;
+  CertIntro: string;
+  CertLibraryMissing: string;
+  CertLogo: string;
+  CertLogoHint: string;
+  CertBackground: string;
+  CertBackgroundHint: string;
+  CertNone: string;
+  CertUpload: string;
+  CertReplace: string;
+  CertRemove: string;
+  CertTextAndColors: string;
+  CertAccent: string;
+  CertTextColor: string;
+  CertColorInvalid: string;
+  CertIssuer: string;
+  CertIssuerHint: string;
+  CertBorder: string;
+  CertBorderAuto: string;
+  CertBorderOn: string;
+  CertBorderOff: string;
+  CertSave: string;
+  CertSaved: string;
+  CertPreviewHint: string;
   AdminNoAccess: string;
 }
 

@@ -1,10 +1,12 @@
 import * as React from 'react';
 import type { CourseService } from '../services/CourseService';
+import type { BrandingService } from '../services/BrandingService';
 import type { LmsApiClient } from '../services/LmsApiClient';
 import type { ICourse, IDashboard, IRoute } from '../models';
 
 export interface IAppContext {
   courses: CourseService;
+  branding: BrandingService;
   api: LmsApiClient;
   userDisplayName: string;
   route: IRoute;

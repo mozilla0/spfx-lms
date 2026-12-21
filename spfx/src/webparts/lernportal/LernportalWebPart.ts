@@ -12,6 +12,7 @@ import type { IReadonlyTheme } from '@microsoft/sp-component-base';
 import * as strings from 'LernportalWebPartStrings';
 import App, { type IAppProps } from './components/App';
 import { CourseService } from './services/CourseService';
+import { BrandingService } from './services/BrandingService';
 import { LmsApiClient } from './services/LmsApiClient';
 import type { ViewName } from './models';
 
@@ -38,6 +39,7 @@ export default class LernportalWebPart extends BaseClientSideWebPart<ILernportal
       userDisplayName: this.context.pageContext.user.displayName,
       isDarkTheme: this._isDarkTheme,
       courses: new CourseService(this.context.spHttpClient, webUrl),
+      branding: new BrandingService(this.context.spHttpClient, webUrl),
       api: configured
         ? new LmsApiClient(this.context.aadHttpClientFactory, this.properties.apiBaseUrl, this.properties.apiAppIdUri)
         : undefined

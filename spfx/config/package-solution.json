@@ -3,7 +3,7 @@
   "solution": {
     "name": "Lernwerk",
     "id": "75c92b7d-74bb-4712-a487-ca4fe92b3e80",
-    "version": "1.1.15.0",
+    "version": "1.1.16.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {

@@ -6,6 +6,7 @@ import { format, useApp } from '../AppContext';
 import { ErrorBox } from '../shared/Shared';
 import type { IModule, IScormInspectResult, ScormProviderId } from '../../models';
 import LearnerAdmin from './LearnerAdmin';
+import CertificateAdmin from './CertificateAdmin';
 
 /** SCORM-Import für LMS-Admins: Paket prüfen, Dienst wählen, als Lektion anlegen. */
 export default function AdminView(): React.ReactElement {
@@ -169,24 +170,7 @@ export default function AdminView(): React.ReactElement {
         </>
       )}
 
-      {tab === 'certificate' && (
-        <>
-
-      <section className={styles.card}>
-        <h2 className={styles.h2}>{strings.AdminCertTitle}</h2>
-        <p className={styles.subtle} style={{ margin: 0 }}>{strings.AdminCertIntro}</p>
-        <div className={styles.actions}>
-          <DefaultButton
-            iconProps={{ iconName: 'PDF' }}
-            text={strings.AdminCertPreview}
-            disabled={busy}
-            onClick={() => { run(() => api.previewCertificate()).catch(() => undefined); }}
-          />
-        </div>
-      </section>
-          {error !== undefined && <ErrorBox error={error} />}
-        </>
-      )}
+      {tab === 'certificate' && <CertificateAdmin />}
     </div>
   );
 }

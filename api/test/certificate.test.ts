@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
 import { PDFDocument } from 'pdf-lib';
 import { createCertificatePdf } from '../src/lib/certificate.js';
-import { imageType, parseHex } from '../src/lib/certificateBranding.js';
+import { imageType, parseHex, resolveBranding } from '../src/lib/certificateBranding.js';
 
 /** Minimales PNG (einfarbig) ohne zusätzliche Abhängigkeiten. */
 function png(w: number, h: number): Uint8Array {
@@ -69,4 +69,19 @@ test('defekte Bilddatei bricht das Zertifikat nicht ab', async () => {
     accent: [0, 0, 0], text: [0, 0, 0], border: true
   });
   assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
+});
+
+test('Einstellungen aus dem Webpart haben Vorrang vor App Settings', () => {
+  const env = { LMS_CERT_ACCENT: '#000000', LMS_CERT_ISSUER: 'Alt AG', LMS_CERT_BORDER: 'true' };
+  const r = resolveBranding({ settings: { accent: '#ff0000', issuer: 'Neu AG', border: 'auto' } }, env);
+  assert.deepEqual(r.accent, [1, 0, 0]);
+  assert.equal(r.issuer, 'Neu AG');
+  assert.equal(r.border, true, 'auto ohne Hintergrund = Rahmen');
+  const withBg = resolveBranding({ settings: { border: 'auto' }, background: { bytes: new Uint8Array(), type: 'png' } }, env);
+  assert.equal(withBg.border, false, 'auto mit Hintergrund = kein Rahmen');
+  const fallback = resolveBranding({ settings: {} }, env);
+  assert.deepEqual(fallback.accent, [0, 0, 0]);
+  assert.equal(fallback.issuer, 'Alt AG');
+  assert.equal(fallback.border, true);
+  assert.equal(resolveBranding({ settings: { issuer: '' } }, env).issuer, undefined, 'leerer Aussteller im Webpart überschreibt');
 });

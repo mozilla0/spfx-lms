@@ -6,7 +6,9 @@ import { config } from './config.js';
  * - Dateien in der Bibliothek «Lernmedien», Ordner «Zertifikat» (über LMS_CERT_FOLDER änderbar):
  *   logo.png / logo.jpg       → Firmenlogo oben in der Mitte
  *   hintergrund.png / .jpg    → ganzseitiger Hintergrund (A4 quer, z. B. 3508 × 2480 px)
- * - App Settings:
+ * - einstellungen.json im selben Ordner (vom Webpart unter Verwaltung › Zertifikat geschrieben),
+ *   Felder accent, text, issuer, border – hat Vorrang vor den App Settings
+ * - App Settings (Fallback):
  *   LMS_CERT_ACCENT  Akzentfarbe für Titel und Rahmen, z. B. #3D5F82
  *   LMS_CERT_TEXT    Textfarbe, z. B. #14181D (bei dunklem Hintergrund hell wählen)
  *   LMS_CERT_ISSUER  Name der ausstellenden Stelle, erscheint unten rechts
@@ -30,7 +32,21 @@ export interface IImage {
 interface IDriveItem { id: string; name: string; file?: unknown }
 
 const TTL_MS = 10 * 60 * 1000;
-let cache: { at: number; value: Pick<ICertificateBranding, 'logo' | 'background'> } | undefined;
+/** Einstellungen aus dem Webpart (einstellungen.json); haben Vorrang vor den App Settings. */
+export interface IBrandingSettings {
+  accent?: string;
+  text?: string;
+  issuer?: string;
+  border?: 'auto' | 'true' | 'false';
+}
+
+interface ILoaded {
+  logo?: IImage;
+  background?: IImage;
+  settings: IBrandingSettings;
+}
+
+let cache: { at: number; value: ILoaded } | undefined;
 
 export function parseHex(value: string | undefined, fallback: [number, number, number]): [number, number, number] {
   const m = /^#?([0-9a-f]{6})$/i.exec((value ?? '').trim());
@@ -57,13 +73,13 @@ async function download(driveId: string, itemId: string): Promise<Uint8Array> {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-async function loadFiles(): Promise<Pick<ICertificateBranding, 'logo' | 'background'>> {
+async function loadFiles(): Promise<ILoaded> {
   const folder = (process.env.LMS_CERT_FOLDER ?? 'Lernmedien/Zertifikat').replace(/^\/+|\/+$/g, '');
   const [libraryName, ...rest] = folder.split('/');
   const subPath = rest.join('/');
   const drives = await graph<{ value: Array<{ id: string; name: string }> }>(`/sites/${config.siteId}/drives?$select=id,name`);
   const drive = drives.value.find(d => d.name.toLowerCase() === libraryName.toLowerCase());
-  if (!drive) return {};
+  if (!drive) return { settings: {} };
   const children = await graph<{ value: IDriveItem[] }>(
     subPath ? `/drives/${drive.id}/root:/${encodeURI(subPath)}:/children?$select=id,name,file` : `/drives/${drive.id}/root/children?$select=id,name,file`
   ).catch(() => ({ value: [] as IDriveItem[] }));
@@ -75,28 +91,45 @@ async function loadFiles(): Promise<Pick<ICertificateBranding, 'logo' | 'backgro
     const type = imageType(bytes);
     return type ? { bytes, type } : undefined;
   };
-  const [logo, background] = await Promise.all([pick('logo'), pick('hintergrund')]);
-  return { logo, background };
+  const readSettings = async (): Promise<IBrandingSettings> => {
+    const item = children.value.find(i => i.file && i.name.toLowerCase() === 'einstellungen.json');
+    if (!item) return {};
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(await download(drive.id, item.id))) as IBrandingSettings;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  };
+  const [logo, background, settings] = await Promise.all([pick('logo'), pick('hintergrund'), readSettings()]);
+  return { logo, background, settings };
 }
 
 export async function getCertificateBranding(): Promise<ICertificateBranding> {
   if (!cache || Date.now() - cache.at > TTL_MS) {
-    let value: Pick<ICertificateBranding, 'logo' | 'background'> = {};
+    let value: ILoaded = { settings: {} };
     try {
       value = await loadFiles();
     } catch {
       // Ohne Logo/Hintergrund weiter – das Zertifikat soll nie an der Gestaltung scheitern.
-      value = {};
+      value = { settings: {} };
     }
     cache = { at: Date.now(), value };
   }
-  const borderSetting = (process.env.LMS_CERT_BORDER ?? '').toLowerCase();
+  return resolveBranding(cache.value, process.env);
+}
+
+/** Einstellungen aus dem Webpart vor App Settings vor Standardwerten. */
+export function resolveBranding(loaded: ILoaded, env: Record<string, string | undefined>): ICertificateBranding {
+  const s = loaded.settings;
+  const borderSetting = (s.border && s.border !== 'auto' ? s.border : (s.border === 'auto' ? '' : env.LMS_CERT_BORDER ?? '')).toLowerCase();
   return {
-    ...cache.value,
-    accent: parseHex(process.env.LMS_CERT_ACCENT, [0.06, 0.42, 0.74]),
-    text: parseHex(process.env.LMS_CERT_TEXT, [0.2, 0.19, 0.19]),
-    issuer: process.env.LMS_CERT_ISSUER || undefined,
-    border: borderSetting === 'false' ? false : borderSetting === 'true' ? true : !cache.value.background
+    logo: loaded.logo,
+    background: loaded.background,
+    accent: parseHex(s.accent || env.LMS_CERT_ACCENT, [0.06, 0.42, 0.74]),
+    text: parseHex(s.text || env.LMS_CERT_TEXT, [0.2, 0.19, 0.19]),
+    issuer: (s.issuer ?? env.LMS_CERT_ISSUER ?? '').trim() || undefined,
+    border: borderSetting === 'false' ? false : borderSetting === 'true' ? true : !loaded.background
   };
 }
 

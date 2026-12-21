@@ -151,6 +151,14 @@ Die Funktion braucht die Graph-Berechtigung `User.Read.All` der Managed Identity
 
 ## Zertifikat gestalten
 
+Am einfachsten direkt im Lernportal unter **Verwaltung › Zertifikat**: Logo und Hintergrund hochladen,
+Akzent- und Textfarbe, Aussteller und Rahmen einstellen, speichern und die Vorschau öffnen. Das Webpart
+schreibt die Bilder und eine `einstellungen.json` in «Lernmedien/Zertifikat» (mit den Rechten der
+angemeldeten Person, also Bearbeitungsrechte nötig). Die Einstellungen dort haben Vorrang vor den App
+Settings unten.
+
+Alternativ per Datei bzw. Script:
+
 Das Zertifikat (PDF, A4 quer) kann ein Firmenlogo und einen Hintergrund enthalten. Beides liegt als
 Datei in der Bibliothek **Lernmedien** im Ordner **Zertifikat** und lässt sich ohne Deployment austauschen:
 

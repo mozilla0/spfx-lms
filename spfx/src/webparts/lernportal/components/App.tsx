@@ -12,6 +12,7 @@ import CertificatesView from './views/CertificatesView';
 import AdminView from './views/AdminView';
 import TeamView from './views/TeamView';
 import type { CourseService } from '../services/CourseService';
+import type { BrandingService } from '../services/BrandingService';
 import type { LmsApiClient } from '../services/LmsApiClient';
 import type { ICourse, IDashboard, IRoute, ViewName } from '../models';
 
@@ -22,6 +23,7 @@ export interface IAppProps {
   userDisplayName: string;
   isDarkTheme: boolean;
   courses: CourseService;
+  branding: BrandingService;
   api: LmsApiClient | undefined;
 }
 
@@ -73,6 +75,7 @@ export default function App(props: IAppProps): React.ReactElement {
 
   const ctx: IAppContext = {
     courses: props.courses,
+    branding: props.branding,
     api: props.api,
     userDisplayName: props.userDisplayName,
     route,
