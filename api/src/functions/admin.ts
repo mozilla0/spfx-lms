@@ -20,17 +20,43 @@ import {
  * Jede Aktion braucht eine Begründung und wird mit der ausführenden Person protokolliert.
  */
 
-interface IGraphUser { id: string; displayName?: string; userPrincipalName?: string }
+interface IGraphUser { id: string; displayName?: string; userPrincipalName?: string; mail?: string; jobTitle?: string }
 
+const SELECT = '$select=id,displayName,userPrincipalName,mail,jobTitle';
+
+/** Person per Objekt-ID, UPN oder E-Mail-Adresse (auch Alias) finden. */
 async function resolveUser(query: string): Promise<IGraphUser> {
   const q = query.trim();
   if (!q) throw new HttpError(400, 'Bitte UPN, E-Mail-Adresse oder Objekt-ID angeben.');
   try {
-    return await graph<IGraphUser>(`/users/${encodeURIComponent(q)}?$select=id,displayName,userPrincipalName`);
+    return await graph<IGraphUser>(`/users/${encodeURIComponent(q)}?${SELECT}`);
   } catch {
+    // UPN weicht oft von der E-Mail-Adresse ab – dann über mail bzw. proxyAddresses suchen
+    const esc = q.replace(/'/g, "''");
+    const res = await graph<{ value: IGraphUser[] }>(
+      `/users?$filter=mail eq '${esc}' or proxyAddresses/any(p:p eq 'smtp:${esc}')&$count=true&${SELECT}`,
+      { headers: { ConsistencyLevel: 'eventual' } }
+    ).catch(() => ({ value: [] as IGraphUser[] }));
+    if (res.value[0]) return res.value[0];
     throw new HttpError(404, `Person «${q}» nicht gefunden.`);
   }
 }
+
+/** Vorschläge für die Personenauswahl: Name, UPN oder E-Mail beginnt mit dem Suchtext. */
+app.http('adminUserSearch', {
+  route: 'admin/users',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: authed(async req => {
+    const q = (req.query.get('search') ?? '').trim().replace(/"/g, '');
+    if (q.length < 2) return json([]);
+    const res = await graph<{ value: IGraphUser[] }>(
+      `/users?$search="displayName:${q}" OR "userPrincipalName:${q}" OR "mail:${q}"&$filter=accountEnabled eq true&$count=true&$top=10&${SELECT}`,
+      { headers: { ConsistencyLevel: 'eventual' } }
+    );
+    return json(res.value.map(u => ({ oid: u.id, name: u.displayName, upn: u.userPrincipalName, mail: u.mail, jobTitle: u.jobTitle })));
+  }, { admin: true })
+});
 
 app.http('adminLearner', {
   route: 'admin/learner',

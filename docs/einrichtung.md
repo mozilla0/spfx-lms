@@ -137,8 +137,8 @@ Zum Ausprobieren gibt es einen fertigen Demo-Kurs: siehe [`demo/README.md`](../d
 
 ## Lernende verwalten
 
-Im Lernportal unter **Verwaltung › Lernende verwalten** (Rolle LMS.Admin) eine Person per UPN oder
-E-Mail-Adresse suchen. Pro Kurs gibt es drei Aktionen, jede mit Pflicht-Begründung fürs Audit-Log:
+Im Lernportal unter **Verwaltung › Lernende** (Rolle LMS.Admin) eine Person über die Personenauswahl (Name oder
+E-Mail-Adresse) wählen. Pro Kurs gibt es drei Aktionen, jede mit Pflicht-Begründung fürs Audit-Log:
 
 | Aktion | Wirkung | Audit-Log |
 |---|---|---|
@@ -179,7 +179,7 @@ Am einfachsten mit dem Script:
     -Accent '#3D5F82' -Issuer 'Contoso AG' -WhatIf
 ```
 
-Kontrolle im Lernportal unter **Verwaltung › Zertifikat gestalten › Vorschau öffnen** (nur mit Rolle
+Kontrolle im Lernportal unter **Verwaltung › Zertifikat › Vorschau öffnen** (nur mit Rolle
 LMS.Admin). Die Vorschau lädt Logo und Hintergrund neu; ausgestellte Zertifikate übernehmen Änderungen
 nach spätestens 10 Minuten.
 

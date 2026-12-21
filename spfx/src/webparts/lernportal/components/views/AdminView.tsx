@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ChoiceGroup, Dropdown, MessageBar, MessageBarType, PrimaryButton, DefaultButton } from '@fluentui/react';
+import { ChoiceGroup, Dropdown, MessageBar, MessageBarType, Pivot, PivotItem, PrimaryButton, DefaultButton } from '@fluentui/react';
 import * as strings from 'LernportalWebPartStrings';
 import styles from '../Lernportal.module.scss';
 import { format, useApp } from '../AppContext';
@@ -28,6 +28,9 @@ export default function AdminView(): React.ReactElement {
       .then(s => setModules(s.modules))
       .catch((e: unknown) => setError(e));
   }, [courseId, courses]);
+
+  const [tab, setTab] = React.useState<string>('learners');
+  const fileInput = React.useRef<HTMLInputElement>(null);
 
   if (!dashboard.isAdmin) {
     return <MessageBar messageBarType={MessageBarType.blocked}>{strings.AdminNoAccess}</MessageBar>;
@@ -65,11 +68,26 @@ export default function AdminView(): React.ReactElement {
   };
 
   return (
-    <div className={styles.stack} style={{ maxWidth: 900 }}>
+    <div className={styles.stack} style={{ maxWidth: 960 }}>
       <div>
-        <h1 className={styles.h1}>{strings.AdminTitle}</h1>
-        <p className={styles.subtle}>{strings.AdminIntro}</p>
+        <h1 className={styles.h1}>{strings.AdminHeading}</h1>
+        <p className={styles.subtle} style={{ margin: 0 }}>{strings.AdminHeadingIntro}</p>
       </div>
+
+      <Pivot selectedKey={tab} onLinkClick={item => item?.props.itemKey && setTab(item.props.itemKey)} headersOnly>
+        <PivotItem itemKey="learners" headerText={strings.AdminTabLearners} itemIcon="People" />
+        <PivotItem itemKey="content" headerText={strings.AdminTabContent} itemIcon="Upload" />
+        <PivotItem itemKey="certificate" headerText={strings.AdminTabCertificate} itemIcon="Ribbon" />
+      </Pivot>
+
+      {tab === 'learners' && <LearnerAdmin />}
+
+      {tab === 'content' && (
+        <>
+          <div>
+            <h2 className={styles.h2}>{strings.AdminTitle}</h2>
+            <p className={styles.subtle} style={{ margin: 0 }}>{strings.AdminIntro}</p>
+          </div>
 
       <section className={styles.card}>
         <h2 className={styles.h2}>1 · {strings.AdminProvider}</h2>
@@ -85,7 +103,19 @@ export default function AdminView(): React.ReactElement {
 
       <section className={styles.card}>
         <h2 className={styles.h2}>2 · {strings.AdminUpload}</h2>
-        <input type="file" accept=".zip,application/zip" onChange={onFile} disabled={busy} aria-label={strings.AdminUpload} />
+        <div className={styles.actions}>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".zip,application/zip"
+            onChange={onFile}
+            disabled={busy}
+            aria-label={strings.AdminUpload}
+            style={{ display: 'none' }}
+          />
+          <DefaultButton iconProps={{ iconName: 'Upload' }} text={strings.AdminChooseFile} disabled={busy} onClick={() => fileInput.current?.click()} />
+          <span className={styles.subtle}>{file ? file.name : strings.AdminNoFile}</span>
+        </div>
       </section>
 
       {inspect && (
@@ -136,8 +166,11 @@ export default function AdminView(): React.ReactElement {
 
       {error !== undefined && <ErrorBox error={error} />}
       {done && <MessageBar messageBarType={MessageBarType.success}>{done}</MessageBar>}
+        </>
+      )}
 
-      <LearnerAdmin />
+      {tab === 'certificate' && (
+        <>
 
       <section className={styles.card}>
         <h2 className={styles.h2}>{strings.AdminCertTitle}</h2>
@@ -151,6 +184,9 @@ export default function AdminView(): React.ReactElement {
           />
         </div>
       </section>
+          {error !== undefined && <ErrorBox error={error} />}
+        </>
+      )}
     </div>
   );
 }

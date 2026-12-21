@@ -70,6 +70,11 @@ export class LmsApiClient {
     await this._openPdf(`/certificates/${courseId}/pdf`);
   }
 
+  /** Personenvorschläge für die Auswahl (nur LMS-Admins). */
+  public async searchUsers(search: string): Promise<Array<{ oid: string; name?: string; upn?: string; mail?: string; jobTitle?: string }>> {
+    return this._json('GET', `/admin/users?search=${encodeURIComponent(search.trim())}`);
+  }
+
   /** Stand einer Person (nur LMS-Admins). */
   public async getLearner(user: string): Promise<ILearnerOverview> {
     return this._json<ILearnerOverview>('GET', `/admin/learner?user=${encodeURIComponent(user.trim())}`);
@@ -125,6 +130,9 @@ export class LmsApiClient {
       if (data.error) return data.error;
     } catch {
       // keine JSON-Antwort
+    }
+    if (res.status === 404) {
+      return 'Diese Funktion gibt es in der LMS-API noch nicht (HTTP 404). Bitte das aktuelle API-Paket deployen.';
     }
     return `Die LMS-API hat mit HTTP ${res.status} geantwortet.`;
   }

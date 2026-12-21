@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DefaultButton, MessageBar, MessageBarType, PrimaryButton, SearchBox, TextField } from '@fluentui/react';
+import { DefaultButton, MessageBar, MessageBarType, NormalPeoplePicker, PrimaryButton, TextField, type IPersonaProps } from '@fluentui/react';
 import * as strings from 'LernportalWebPartStrings';
 import styles from '../Lernportal.module.scss';
 import { format, formatDate, useApp } from '../AppContext';
@@ -16,7 +16,7 @@ interface IPending {
 /** Lernende verwalten: Kurs zurücksetzen, Zertifikat widerrufen, Quiz-Versuche freigeben (nur LMS-Admins). */
 export default function LearnerAdmin(): React.ReactElement {
   const { api, refresh } = useApp();
-  const [query, setQuery] = React.useState('');
+  const [selected, setSelected] = React.useState<IPersonaProps[]>([]);
   const [data, setData] = React.useState<ILearnerOverview | undefined>(undefined);
   const [pending, setPending] = React.useState<IPending | undefined>(undefined);
   const [reason, setReason] = React.useState('');
@@ -67,13 +67,34 @@ export default function LearnerAdmin(): React.ReactElement {
     <section className={styles.card}>
       <h2 className={styles.h2}>{strings.LearnerTitle}</h2>
       <p className={styles.subtle} style={{ margin: 0 }}>{strings.LearnerIntro}</p>
-      <SearchBox
-        placeholder={strings.LearnerSearch}
-        value={query}
-        onChange={(_e, v) => setQuery(v ?? '')}
-        onSearch={v => { setDone(undefined); setPending(undefined); load(v).catch(() => undefined); }}
+      <NormalPeoplePicker
+        itemLimit={1}
+        selectedItems={selected}
+        inputProps={{ placeholder: selected.length ? '' : strings.LearnerPickerHint, 'aria-label': strings.LearnerPickerHint }}
+        pickerSuggestionsProps={{ noResultsFoundText: strings.LearnerNoSuggestions, loadingText: '…' }}
+        resolveDelay={250}
+        onResolveSuggestions={async (filter: string): Promise<IPersonaProps[]> => {
+          if (filter.trim().length < 2) return [];
+          try {
+            const users = await api.searchUsers(filter);
+            return users.map(u => ({ key: u.oid, text: u.name ?? u.upn, secondaryText: u.mail || u.upn, tertiaryText: u.jobTitle, id: u.oid }));
+          } catch (e) {
+            setError(e);
+            return [];
+          }
+        }}
+        onChange={items => {
+          const list = items ?? [];
+          setSelected(list);
+          setDone(undefined);
+          setPending(undefined);
+          setError(undefined);
+          if (list[0]?.id) load(list[0].id).catch(() => undefined);
+          else setData(undefined);
+        }}
         disabled={busy}
       />
+      {!data && !error && <span className={styles.subtle}>{strings.LearnerChoose}</span>}
 
       {data && (
         <>

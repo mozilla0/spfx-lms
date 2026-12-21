@@ -170,6 +170,16 @@ declare interface ILernportalWebPartStrings {
   LearnerReason: string;
   LearnerConfirm: string;
   LearnerCancel: string;
+  AdminHeading: string;
+  AdminHeadingIntro: string;
+  AdminTabLearners: string;
+  AdminTabContent: string;
+  AdminTabCertificate: string;
+  LearnerPickerHint: string;
+  LearnerNoSuggestions: string;
+  LearnerChoose: string;
+  AdminChooseFile: string;
+  AdminNoFile: string;
   AdminNoAccess: string;
 }
 
