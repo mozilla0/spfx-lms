@@ -8,11 +8,16 @@ Identity gleich die Graph-Berechtigungen geben.
 ```powershell
 ./provisioning/New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -WhatIf
 ./provisioning/New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com `
-    -AdminGroupId <Gruppe für LMS-Admins> -FunctionPrincipalId <Principal-ID der Function App>
+    -AdminMembers 'anna@contoso.ch' -FunctionPrincipalId <Principal-ID der Function App>
 ```
 
-Benötigt die Module `Microsoft.Graph.Authentication` und `Microsoft.Graph.Applications` sowie eine
-Rolle wie «Anwendungsadministrator» (für `-FunctionPrincipalId` «Administrator für privilegierte Rollen»).
+Das Script legt dabei die Sicherheitsgruppe **SG-LMS-Admins** an (du wirst Besitzer) und weist ihr die
+Rolle `LMS.Admin` zu. Admins verwaltest du danach nur noch über die Mitglieder dieser Gruppe.
+Eine bestehende Gruppe verwendest du mit `-AdminGroupId`, ganz ohne Gruppe mit `-SkipAdminGroup`.
+
+Benötigt die Module `Microsoft.Graph.Authentication`, `Microsoft.Graph.Applications` und
+`Microsoft.Graph.Groups` sowie Rollen wie «Anwendungsadministrator» und «Gruppenadministrator»
+(für `-FunctionPrincipalId` «Administrator für privilegierte Rollen»).
 
 **Von Hand:**
 

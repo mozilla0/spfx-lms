@@ -1,5 +1,5 @@
 #Requires -Version 7
-#Requires -Modules Microsoft.Graph.Authentication, Microsoft.Graph.Applications
+#Requires -Modules Microsoft.Graph.Authentication, Microsoft.Graph.Applications, Microsoft.Graph.Groups
 <#
 .SYNOPSIS
     Richtet die App-Registrierung «lms-api» für die Lernwerk-API in Entra ID ein – inkl. Logo.
@@ -11,13 +11,22 @@
     - Scope «user_impersonation» (vom SPFx-Webpart angefordert)
     - App-Rolle «LMS.Admin» für die Verwaltung im Lernportal
     - v2-Zugriffstokens, Unternehmensanwendung (Service Principal)
+    - Sicherheitsgruppe «SG-LMS-Admins» (falls nicht vorhanden), mit der angemeldeten Person als
+      Besitzerin, plus Zuweisung der Rolle LMS.Admin an diese Gruppe
     Optional:
-    - Rolle LMS.Admin an eine Entra-Gruppe zuweisen (-AdminGroupId)
+    - Weitere Admins direkt in die Gruppe aufnehmen (-AdminMembers)
+    - Statt der neuen Gruppe eine bestehende verwenden (-AdminGroupId) oder ganz weglassen (-SkipAdminGroup)
     - Graph-Berechtigungen für die Managed Identity der Function App (-FunctionPrincipalId):
       Sites.Selected, GroupMember.Read.All, User.Read.All und mit -EnableReminders Mail.Send
 
     Am Schluss gibt das Script die Werte für den Eigenschaftenbereich des Webparts und die
     App Settings der Function App aus.
+
+.PARAMETER AdminGroupName
+    Name der Sicherheitsgruppe für LMS-Admins. Standard: SG-LMS-Admins.
+
+.PARAMETER AdminMembers
+    UPNs, die in die Admin-Gruppe aufgenommen werden, z. B. 'anna@contoso.ch','ben@contoso.ch'.
 
 .PARAMETER LogoPath
     PNG, max. 100 KB; empfohlen 240×240. Standard: assets/lernwerk-logo.png neben dem Script.
@@ -26,7 +35,11 @@
     ./New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -WhatIf
 
 .EXAMPLE
-    ./New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -AdminGroupId <Gruppen-ID> -FunctionPrincipalId <Principal-ID>
+    ./New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -AdminMembers 'anna@contoso.ch' -FunctionPrincipalId <Principal-ID>
+
+.EXAMPLE
+    # Bestehende Gruppe verwenden
+    ./New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -AdminGroupId <Gruppen-ID>
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -34,7 +47,10 @@ param(
     [string] $DisplayName = 'lms-api',
     [string] $IdentifierUri = 'api://lms-api',
     [string] $LogoPath = (Join-Path $PSScriptRoot 'assets' 'lernwerk-logo.png'),
+    [string] $AdminGroupName = 'SG-LMS-Admins',
     [string] $AdminGroupId,
+    [string[]] $AdminMembers = @(),
+    [switch] $SkipAdminGroup,
     [string] $FunctionPrincipalId,
     [switch] $EnableReminders,
     [string] $LogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "lms-api-app-$(Get-Date -Format yyyyMMdd-HHmmss).log")
@@ -63,7 +79,8 @@ function Invoke-WithRetry([scriptblock] $Action) {
 
 try {
     $scopes = @('Application.ReadWrite.All')
-    if ($AdminGroupId -or $FunctionPrincipalId) { $scopes += 'AppRoleAssignment.ReadWrite.All' }
+    if (-not $SkipAdminGroup -or $FunctionPrincipalId) { $scopes += 'AppRoleAssignment.ReadWrite.All' }
+    if (-not $SkipAdminGroup -and -not $AdminGroupId) { $scopes += 'Group.ReadWrite.All', 'User.Read.All' }
     Connect-MgGraph -TenantId $TenantId -Scopes $scopes -NoWelcome
     Write-Log "Angemeldet bei $TenantId."
 
@@ -154,8 +171,41 @@ try {
         Write-Log 'Unternehmensanwendung angelegt.'
     }
 
+    # --- Admin-Gruppe ----------------------------------------------------------
+    if (-not $SkipAdminGroup -and -not $AdminGroupId) {
+        $group = Get-MgGroup -Filter "displayName eq '$AdminGroupName'" -All | Select-Object -First 1
+        if (-not $group -and $PSCmdlet.ShouldProcess($AdminGroupName, 'Sicherheitsgruppe anlegen')) {
+            $me = Get-MgUser -UserId (Get-MgContext).Account -Property Id
+            $nick = ($AdminGroupName -replace '[^A-Za-z0-9\-_.]', '')
+            $group = Invoke-WithRetry {
+                New-MgGroup -DisplayName $AdminGroupName -MailEnabled:$false -MailNickname $nick -SecurityEnabled `
+                    -Description 'Administration des Lernportals Lernwerk (Rolle LMS.Admin der App lms-api)' `
+                    -AdditionalProperties @{ 'owners@odata.bind' = @("https://graph.microsoft.com/v1.0/users/$($me.Id)") }
+            }
+            $summary.Add("Gruppe $AdminGroupName angelegt")
+            Write-Log "Sicherheitsgruppe $AdminGroupName angelegt (ID $($group.Id)), Besitzer: $((Get-MgContext).Account)."
+        }
+        elseif ($group) {
+            Write-Log "Gruppe $AdminGroupName existiert bereits (ID $($group.Id))."
+        }
+        if ($group) {
+            $AdminGroupId = $group.Id
+            $members = @(Get-MgGroupMember -GroupId $group.Id -All | ForEach-Object { $_.Id })
+            foreach ($upn in $AdminMembers) {
+                $user = Get-MgUser -UserId $upn -Property Id -ErrorAction SilentlyContinue
+                if (-not $user) { Write-Log "Benutzer $upn nicht gefunden." 'WARN'; continue }
+                if ($members -contains $user.Id) { continue }
+                if ($PSCmdlet.ShouldProcess($AdminGroupName, "$upn aufnehmen")) {
+                    Invoke-WithRetry { New-MgGroupMember -GroupId $group.Id -DirectoryObjectId $user.Id }
+                    $summary.Add("$upn in $AdminGroupName")
+                    Write-Log "$upn in $AdminGroupName aufgenommen."
+                }
+            }
+        }
+    }
+
     # --- LMS.Admin an Gruppe -------------------------------------------------
-    if ($AdminGroupId -and $sp) {
+    if (-not $SkipAdminGroup -and $AdminGroupId -and $sp) {
         $existing = Get-MgGroupAppRoleAssignment -GroupId $AdminGroupId -All | Where-Object { $_.ResourceId -eq $sp.Id -and $_.AppRoleId -eq $roleId }
         if (-not $existing -and $PSCmdlet.ShouldProcess($AdminGroupId, 'Rolle LMS.Admin zuweisen')) {
             Invoke-WithRetry { New-MgGroupAppRoleAssignment -GroupId $AdminGroupId -PrincipalId $AdminGroupId -ResourceId $sp.Id -AppRoleId $roleId } | Out-Null
@@ -194,6 +244,7 @@ try {
     Write-Log "  LMS_TENANT_ID           = $((Get-MgContext).TenantId)"
     Write-Log "  LMS_API_AUDIENCE        = $uri,$($app.AppId)"
     Write-Log "  LMS_ADMIN_ROLE          = LMS.Admin"
+    if ($AdminGroupId -and -not $SkipAdminGroup) { Write-Log "Admins verwalten: Mitglieder der Gruppe $AdminGroupName ($AdminGroupId). Die Rolle wirkt nach der nächsten Anmeldung." }
     Write-Log ''
     Write-Log "Danach im SharePoint Admin Center › Erweitert › API-Zugriff die Anforderung «$DisplayName / user_impersonation» genehmigen."
 }
