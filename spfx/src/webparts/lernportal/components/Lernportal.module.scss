@@ -245,15 +245,38 @@
   color: var(--lms-primary, #0f6cbd);
 }
 
+// Kurskopf: ohne Bild als Karte mit Akzentlinie (Farben aus dem Site-Design),
+// mit Bild dunkler Verlauf über dem Kursbild und helle Schrift – lesbar in hellen und dunklen Designs.
 .hero {
-  background: var(--lms-primary-dark, #0c3b5e);
-  color: #fff;
+  background: var(--lms-card, #fff);
+  border: 1px solid var(--lms-border, #edebe9);
+  border-top: 4px solid var(--lms-primary, #0f6cbd);
+  color: var(--lms-text, #323130);
   border-radius: var(--lms-radius);
   padding: 28px;
 
   .heroText {
-    color: #e1edf7;
+    color: var(--lms-subtle, #605e5c);
     line-height: 1.5;
+  }
+
+  .heroMeta {
+    font-size: 14px;
+    gap: 20px;
+    color: var(--lms-subtle, #605e5c);
+  }
+}
+
+.heroImage {
+  background-color: #14181d;
+  background-size: cover;
+  background-position: center right;
+  border: 0;
+  color: #fff;
+
+  .heroText,
+  .heroMeta {
+    color: #d5dde5;
   }
 }
 

@@ -22,7 +22,12 @@ export default function CourseView(props: { courseId: number }): React.ReactElem
 
   return (
     <div className={styles.stack}>
-      <section className={styles.hero}>
+      <section
+        className={course.imageUrl ? `${styles.hero} ${styles.heroImage}` : styles.hero}
+        style={course.imageUrl ? {
+          backgroundImage: `linear-gradient(90deg, rgba(11,14,18,.94) 0%, rgba(11,14,18,.82) 50%, rgba(11,14,18,.45) 100%), url("${encodeURI(course.imageUrl)}")`
+        } : undefined}
+      >
         <div className={styles.row} style={{ alignItems: 'flex-end' }}>
           <div className={styles.main} style={{ gap: 12 }}>
             <div className={styles.chips}>
@@ -31,7 +36,7 @@ export default function CourseView(props: { courseId: number }): React.ReactElem
             </div>
             <h1 className={styles.h1}>{course.title}</h1>
             {course.description && <p className={styles.heroText} style={{ margin: 0 }}>{course.description}</p>}
-            <div className={styles.chips} style={{ fontSize: 14, color: '#e1edf7', gap: 20 }}>
+            <div className={`${styles.chips} ${styles.heroMeta}`}>
               <span>{modules.length} {strings.Modules}</span>
               <span>{data.lessons.length} {strings.Lessons}</span>
               {course.durationMin > 0 && <span>ca. {course.durationMin} {strings.Minutes}</span>}
