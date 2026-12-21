@@ -37,10 +37,14 @@ export default function CourseView(props: { courseId: number }): React.ReactElem
             <h1 className={styles.h1}>{course.title}</h1>
             {course.description && <p className={styles.heroText} style={{ margin: 0 }}>{course.description}</p>}
             <div className={`${styles.chips} ${styles.heroMeta}`}>
-              <span>{modules.length} {strings.Modules}</span>
-              <span>{data.lessons.length} {strings.Lessons}</span>
-              {course.durationMin > 0 && <span>ca. {course.durationMin} {strings.Minutes}</span>}
-              {course.passPercent > 0 && <span>{strings.PassMark} {course.passPercent} {strings.Percent}</span>}
+              <span className={styles.metaChip}><Icon iconName="Stack" aria-hidden="true" />{modules.length} {strings.Modules}</span>
+              <span className={styles.metaChip}><Icon iconName="BulletedList" aria-hidden="true" />{data.lessons.length} {strings.Lessons}</span>
+              {course.durationMin > 0 && (
+                <span className={styles.metaChip}><Icon iconName="Clock" aria-hidden="true" />ca. {course.durationMin} {strings.Minutes}</span>
+              )}
+              {course.passPercent > 0 && (
+                <span className={styles.metaChip}><Icon iconName="Trophy2" aria-hidden="true" />{strings.PassMark} {course.passPercent} {strings.Percent}</span>
+              )}
             </div>
           </div>
           <div className={`${styles.card} ${styles.side} ${styles.heroSide}`} style={{ color: 'var(--lms-text, #323130)', gap: 12 }}>

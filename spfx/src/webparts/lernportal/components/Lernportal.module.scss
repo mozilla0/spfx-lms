@@ -331,6 +331,25 @@
   }
 }
 
+// Eckdaten im Kurskopf als Chips mit Symbol
+.metaChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--lms-primary-light, #ebf3fc);
+  color: var(--lms-text, #323130);
+  border: 1px solid var(--lms-border, #edebe9);
+
+  i {
+    font-size: 14px;
+    color: var(--lms-primary, #0f6cbd);
+  }
+}
+
 .heroImage {
   background-color: #14181d;
   background-size: cover;
@@ -341,6 +360,18 @@
   .heroText,
   .heroMeta {
     color: #d5dde5;
+  }
+
+  // Auf dem Kursbild: halbtransparente, helle Chips
+  .metaChip {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    backdrop-filter: blur(4px);
+
+    i {
+      color: var(--lms-primary, #f2c14e);
+    }
   }
 }
 
