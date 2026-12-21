@@ -32,7 +32,8 @@ export function shuffled<T>(items: T[], rnd: RandomInt = secureRandom): T[] {
 export function drawQuestions(
   questions: IQuestion[], count: number, shuffle: boolean, rnd: RandomInt = secureRandom
 ): IDrawnQuestion[] {
-  const valid = questions.filter(q => q.answers.length >= 2 && q.correct.length > 0);
+  // Einfachauswahl braucht genau eine richtige Antwort; Mehrfachauswahl darf auch keine haben
+  const valid = questions.filter(q => q.answers.length >= 2 && (q.multiple ? true : q.correct.length === 1));
   let selected: IQuestion[];
 
   if (count <= 0 || count >= valid.length) {
@@ -65,28 +66,51 @@ export function drawQuestions(
 
 export interface IGradeResult {
   percent: number;
+  /** Pro Frage: vollständig richtig */
   perQuestion: Record<number, boolean>;
+  /** Pro Frage: erreichter Anteil 0–1 (bei Teilpunkten auch Zwischenwerte) */
+  perQuestionScore: Record<number, number>;
 }
 
-/** Bewertet pro Frage «alles oder nichts». answers: angezeigte Antwortindizes pro Frage-ID. */
+/**
+ * Punkte einer Frage (0–1).
+ * - Einfachauswahl und Mehrfachauswahl ohne Teilpunkte: alles oder nichts.
+ * - Mehrfachauswahl mit Teilpunkten: (richtig angekreuzt − falsch angekreuzt) / Anzahl richtiger Antworten,
+ *   nie unter 0. Ist keine Antwort richtig, gibt es den Punkt nur, wenn nichts angekreuzt ist.
+ */
+export function scoreQuestion(q: IQuestion, given: number[], partialCredit: boolean): number {
+  const expected = new Set(q.correct);
+  const chosen = new Set(given);
+  const exact = expected.size === chosen.size && [...chosen].every(v => expected.has(v));
+  if (exact) return 1;
+  if (!partialCredit || !q.multiple || expected.size === 0) return 0;
+  const hits = [...chosen].filter(v => expected.has(v)).length;
+  const wrong = chosen.size - hits;
+  return Math.max(0, (hits - wrong) / expected.size);
+}
+
+/** Bewertet einen Versuch. answers: angezeigte Antwortindizes pro Frage-ID. */
 export function gradeQuiz(
-  drawn: IDrawnQuestion[], questions: IQuestion[], answers: Record<string, unknown>
+  drawn: IDrawnQuestion[], questions: IQuestion[], answers: Record<string, unknown>, partialCredit = false
 ): IGradeResult {
   const byId = new Map(questions.map(q => [q.id, q]));
   const perQuestion: Record<number, boolean> = {};
-  let correct = 0;
+  const perQuestionScore: Record<number, number> = {};
+  let total = 0;
   for (const d of drawn) {
     const q = byId.get(d.id);
     const raw = answers[String(d.id)];
     const shown = Array.isArray(raw) ? raw.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < d.perm.length) : [];
-    const given = [...new Set(shown.map(i => d.perm[i]))].sort((a, b) => a - b);
-    const expected = q ? [...q.correct].sort((a, b) => a - b) : [];
-    const ok = !!q && given.length === expected.length && given.every((v, i) => v === expected[i]);
-    perQuestion[d.id] = ok;
-    if (ok) correct++;
+    let given = [...new Set(shown.map(i => d.perm[i]))];
+    // Einfachauswahl: mehr als ein Kreuz zählt nie als richtig
+    if (q && !q.multiple && given.length > 1) given = [-1];
+    const score = q ? scoreQuestion(q, given, partialCredit) : 0;
+    perQuestion[d.id] = score === 1;
+    perQuestionScore[d.id] = Math.round(score * 100) / 100;
+    total += score;
   }
-  const percent = drawn.length === 0 ? 0 : Math.round((correct / drawn.length) * 100);
-  return { percent, perQuestion };
+  const percent = drawn.length === 0 ? 0 : Math.round((total / drawn.length) * 100);
+  return { percent, perQuestion, perQuestionScore };
 }
 
 /** Fragen für den Client: Antworten in gezogener Reihenfolge, ohne Lösungen. */
@@ -97,6 +121,6 @@ export function presentQuestions(drawn: IDrawnQuestion[], questions: IQuestion[]
   return drawn.flatMap(d => {
     const q = byId.get(d.id);
     if (!q) return [];
-    return [{ id: q.id, text: q.text, answers: d.perm.map(i => q.answers[i]), multiple: q.correct.length > 1 }];
+    return [{ id: q.id, text: q.text, answers: d.perm.map(i => q.answers[i]), multiple: q.multiple }];
   });
 }

@@ -205,7 +205,7 @@ try {
                 LmsTyp         = $l.LmsTyp
                 LmsExterneId   = $l.key
             }
-            foreach ($f in 'LmsInhalt', 'LmsDauerMin', 'LmsAnzahlFragen', 'LmsMaxVersuche', 'LmsMischen') {
+            foreach ($f in 'LmsInhalt', 'LmsDauerMin', 'LmsAnzahlFragen', 'LmsMaxVersuche', 'LmsMischen', 'LmsTeilpunkte') {
                 if ($null -ne $l.$f) { $values[$f] = $l.$f }
             }
             if ($l.video) {
@@ -234,6 +234,7 @@ try {
                             LmsKorrekt     = $q.correct
                             LmsReihenfolge = $qOrder
                             LmsPool        = $q.pool
+                            LmsMehrfach    = [bool]$q.multiple
                         }
                     } | Out-Null
                     $summary.Fragen++

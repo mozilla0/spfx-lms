@@ -116,6 +116,8 @@ export interface IQuizResult {
   attemptsLeft: number;
   /** Pro Frage: richtig beantwortet ja/nein (keine Lösungen) */
   perQuestion: Record<number, boolean>;
+  /** Pro Frage: erreichter Anteil 0–1 (Teilpunkte) */
+  perQuestionScore?: Record<number, number>;
 }
 
 export interface IScormLaunch {

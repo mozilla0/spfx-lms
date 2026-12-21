@@ -26,7 +26,16 @@ export default function QuizLesson(props: ILessonProps): React.ReactElement {
   if (alreadyPassed && !result) {
     return <MessageBar messageBarType={MessageBarType.success}>{strings.QuizAlreadyPassed}</MessageBar>;
   }
-  const complete = q.questions.every(question => (answers[question.id] ?? []).length > 0);
+  // Bei Mehrfachauswahl darf auch nichts angekreuzt sein (es kann sein, dass keine Antwort stimmt)
+  const complete = q.questions.every(question => question.multiple || (answers[question.id] ?? []).length > 0);
+  const badge = (id: number): { cls: string; label: string } => {
+    if (!result) return { cls: '', label: '' };
+    if (result.perQuestion[id]) return { cls: styles.badgeDone, label: strings.QuizRight };
+    const score = result.perQuestionScore?.[id] ?? 0;
+    return score > 0
+      ? { cls: styles.badgeDue, label: format(strings.QuizPartly, Math.round(score * 100)) }
+      : { cls: styles.badgeOverdue, label: strings.QuizWrong };
+  };
 
   const toggle = (questionId: number, index: number, multiple: boolean): void => {
     setAnswers(prev => {
@@ -62,11 +71,12 @@ export default function QuizLesson(props: ILessonProps): React.ReactElement {
           <legend>
             {qi + 1}. {question.text}
             {result && (
-              <span className={`${styles.badge} ${result.perQuestion[question.id] ? styles.badgeDone : styles.badgeOverdue}`} style={{ marginLeft: 8 }}>
-                {result.perQuestion[question.id] ? 'richtig' : 'falsch'}
+              <span className={`${styles.badge} ${badge(question.id).cls}`} style={{ marginLeft: 8 }}>
+                {badge(question.id).label}
               </span>
             )}
           </legend>
+          {question.multiple && <div className={styles.subtle} style={{ fontSize: 13, margin: '0 0 8px' }}>{strings.QuizMultipleHint}</div>}
           {question.answers.map((answer, ai) => {
             const checked = (answers[question.id] ?? []).indexOf(ai) >= 0;
             return (

@@ -97,6 +97,10 @@ declare interface ILernportalWebPartStrings {
   ScormScore: string;
   ScormTime: string;
   QuizCheck: string;
+  QuizMultipleHint: string;
+  QuizRight: string;
+  QuizWrong: string;
+  QuizPartly: string;
   QuizPassed: string;
   QuizFailed: string;
   QuizAttemptsLeft: string;

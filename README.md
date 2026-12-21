@@ -170,12 +170,14 @@ erDiagram
         choice LmsScormAnbieter
         number LmsAnzahlFragen
         bool LmsMischen
+        bool LmsTeilpunkte
     }
     QUIZFRAGEN {
         text Title
         note LmsAntworten
         text LmsKorrekt
         text LmsPool
+        bool LmsMehrfach
     }
     progress {
         string PartitionKey "oid"

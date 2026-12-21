@@ -145,6 +145,7 @@ try {
     Ensure-Field 'Lektionen' 'LmsMaxVersuche'   (Field 'LmsMaxVersuche' 'Max. Quiz-Versuche' 'Number' "Min='1' Decimals='0'" '<Default>3</Default>')
     Ensure-Field 'Lektionen' 'LmsAnzahlFragen'  (Field 'LmsAnzahlFragen' 'Fragen pro Versuch (0 = alle)' 'Number' "Min='0' Decimals='0'" '<Default>0</Default>')
     Ensure-Field 'Lektionen' 'LmsMischen'       (Field 'LmsMischen' 'Fragen und Antworten mischen' 'Boolean' '' '<Default>1</Default>')
+    Ensure-Field 'Lektionen' 'LmsTeilpunkte'    (Field 'LmsTeilpunkte' 'Teilpunkte bei Mehrfachauswahl' 'Boolean' '' '<Default>0</Default>')
     $lessonsList = Get-PnPList -Identity 'Lektionen' -ErrorAction SilentlyContinue
 
     # --- Quizfragen (gesperrt) ---------------------------------------------
@@ -153,9 +154,10 @@ try {
         Ensure-Field 'Quizfragen' 'LmsLektion' (Field 'LmsLektion' 'Lektion (Typ Quiz)' 'Lookup' "List='{$($lessonsList.Id)}' ShowField='Title' Required='TRUE' Indexed='TRUE'")
     }
     Ensure-Field 'Quizfragen' 'LmsAntworten'   (Field 'LmsAntworten' 'Antworten (eine pro Zeile)' 'Note' "NumLines='6' RichText='FALSE' Required='TRUE'")
-    Ensure-Field 'Quizfragen' 'LmsKorrekt'     (Field 'LmsKorrekt' 'Korrekte Antworten (Nummern, z. B. 2 oder 1,3)' 'Text' "MaxLength='50' Required='TRUE'")
+    Ensure-Field 'Quizfragen' 'LmsKorrekt'     (Field 'LmsKorrekt' 'Korrekte Antworten (Nummern, z. B. 2 oder 1,3; 0 = keine)' 'Text' "MaxLength='50' Required='TRUE'")
     Ensure-Field 'Quizfragen' 'LmsReihenfolge' (Field 'LmsReihenfolge' 'Reihenfolge' 'Number' "Decimals='0'" '<Default>1</Default>')
     Ensure-Field 'Quizfragen' 'LmsPool'        (Field 'LmsPool' 'Fragepool (Thema)' 'Text' "MaxLength='100'")
+    Ensure-Field 'Quizfragen' 'LmsMehrfach'    (Field 'LmsMehrfach' 'Mehrfachauswahl (Kästchen)' 'Boolean' '' '<Default>0</Default>')
 
     if ($PSCmdlet.ShouldProcess('Quizfragen', 'Berechtigungen auf Besitzer beschränken')) {
         $quiz = Get-PnPList -Identity 'Quizfragen' -Includes HasUniqueRoleAssignments

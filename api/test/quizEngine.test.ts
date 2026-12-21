@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawQuestions, gradeQuiz, presentQuestions } from '../src/lib/quizEngine.js';
+import { drawQuestions, gradeQuiz, presentQuestions, scoreQuestion } from '../src/lib/quizEngine.js';
 import { monthsBetween } from '../src/lib/audit.js';
 import type { IQuestion } from '../src/lib/catalog.js';
 
-function q(id: number, pool: string, correct: number[] = [1], answers = ['a', 'b', 'c']): IQuestion {
-  return { id, lessonId: 1, text: `Frage ${id}`, answers, correct, order: id, pool };
+function q(id: number, pool: string, correct: number[] = [1], answers = ['a', 'b', 'c'], multiple?: boolean): IQuestion {
+  return { id, lessonId: 1, text: `Frage ${id}`, answers, correct, order: id, pool, multiple: multiple ?? correct.length > 1 };
 }
 
 /** Deterministischer Zufall für Tests */
@@ -82,4 +82,50 @@ test('Darstellung enthält keine Lösungen und folgt der gezogenen Reihenfolge',
 
 test('Audit: Monate über den Jahreswechsel', () => {
   assert.deepEqual(monthsBetween(new Date('2026-11-15'), new Date('2027-02-01')), ['2026-11', '2026-12', '2027-01', '2027-02']);
+});
+
+test('Mehrfachauswahl ohne Teilpunkte: alles oder nichts', () => {
+  const m = q(1, '', [0, 2], ['a', 'b', 'c', 'd']);
+  assert.equal(scoreQuestion(m, [0, 2], false), 1);
+  assert.equal(scoreQuestion(m, [0], false), 0);
+});
+
+test('Mehrfachauswahl mit Teilpunkten: richtig minus falsch, nie negativ', () => {
+  const m = q(1, '', [0, 2], ['a', 'b', 'c', 'd']);
+  assert.equal(scoreQuestion(m, [0, 2], true), 1);
+  assert.equal(scoreQuestion(m, [0], true), 0.5);
+  assert.equal(scoreQuestion(m, [0, 1], true), 0);
+  assert.equal(scoreQuestion(m, [1, 3], true), 0);
+  assert.equal(scoreQuestion(m, [], true), 0);
+});
+
+test('Einfachauswahl bekommt nie Teilpunkte', () => {
+  const single = q(1, '', [1]);
+  assert.equal(scoreQuestion(single, [0], true), 0);
+});
+
+test('explizite Mehrfachauswahl mit nur einer oder keiner richtigen Antwort', () => {
+  const one = q(1, '', [1], ['a', 'b', 'c'], true);
+  const none = q(2, '', [], ['a', 'b', 'c'], true);
+  const drawn = drawQuestions([one, none], 0, false);
+  assert.equal(drawn.length, 2, 'Mehrfachauswahl ohne richtige Antwort ist gültig');
+  assert.deepEqual(presentQuestions(drawn, [one, none]).map(p => p.multiple), [true, true]);
+  assert.equal(gradeQuiz(drawn, [one, none], { '1': [1], '2': [] }).percent, 100);
+  assert.equal(gradeQuiz(drawn, [one, none], { '1': [1], '2': [0] }).percent, 50);
+});
+
+test('Prozent mit Teilpunkten über alle Fragen', () => {
+  const a = q(1, '', [0, 1, 2, 3], ['a', 'b', 'c', 'd', 'e']);
+  const b = q(2, '', [0]);
+  const drawn = drawQuestions([a, b], 0, false);
+  const r = gradeQuiz(drawn, [a, b], { '1': [0, 1, 2], '2': [0] }, true);
+  assert.equal(r.perQuestionScore[1], 0.75);
+  assert.equal(r.perQuestion[1], false);
+  assert.equal(r.percent, 88);
+});
+
+test('Einfachauswahl mit mehreren Kreuzen ist falsch', () => {
+  const single = q(1, '', [1]);
+  const drawn = drawQuestions([single], 0, false);
+  assert.equal(gradeQuiz(drawn, [single], { '1': [0, 1] }, true).percent, 0);
 });

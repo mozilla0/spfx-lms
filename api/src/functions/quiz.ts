@@ -60,6 +60,7 @@ app.http('quizGet', {
       lessonId,
       passPercent: course?.passPercent ?? 80,
       maxAttempts: lesson.maxAttempts,
+      partialCredit: lesson.partialCredit,
       attemptsUsed: attempts.length,
       passed
     };
@@ -100,7 +101,9 @@ app.http('quizSubmit', {
     if (drawn.length === 0) throw new HttpError(409, 'Die Quiz-Sitzung ist abgelaufen. Bitte die Lektion neu laden.');
 
     const [questions, course] = await Promise.all([getQuestions(lessonId), getCourse(courseId)]);
-    const { percent, perQuestion } = gradeQuiz(drawn, questions, body.answers && typeof body.answers === 'object' ? body.answers : {});
+    const { percent, perQuestion, perQuestionScore } = gradeQuiz(
+      drawn, questions, body.answers && typeof body.answers === 'object' ? body.answers : {}, lesson.partialCredit
+    );
     const passed = percent >= (course?.passPercent ?? 80);
     const now = new Date();
 
@@ -117,7 +120,7 @@ app.http('quizSubmit', {
 
     await audit({
       action: 'quiz_submitted', oid: user.oid, upn: user.upn, courseId, lessonId, courseVersion: course?.version,
-      detail: { percent, passed, attempt: attempts.length + 1, questionIds: drawn.map(d => d.id), passPercent: course?.passPercent }
+      detail: { percent, passed, attempt: attempts.length + 1, questionIds: drawn.map(d => d.id), passPercent: course?.passPercent, partialCredit: lesson.partialCredit }
     });
 
     if (passed) {
@@ -128,7 +131,8 @@ app.http('quizSubmit', {
       percent,
       passed,
       attemptsLeft: Math.max(0, lesson.maxAttempts - attempts.length - 1),
-      perQuestion
+      perQuestion,
+      perQuestionScore
     });
   })
 });

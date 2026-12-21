@@ -45,6 +45,8 @@ export interface ILesson {
   questionCount: number;
   /** Reihenfolge der Fragen und Antworten mischen */
   shuffle: boolean;
+  /** Mehrfachauswahl-Fragen mit Teilpunkten bewerten statt «alles oder nichts» */
+  partialCredit: boolean;
 }
 
 export interface IQuestion {
@@ -57,6 +59,8 @@ export interface IQuestion {
   order: number;
   /** Fragepool, z. B. «Phishing»; leer = Standardpool */
   pool: string;
+  /** Mehrfachauswahl (Kästchen): explizit gesetzt oder mehr als eine korrekte Antwort */
+  multiple: boolean;
 }
 
 export interface ICatalog {
@@ -88,7 +92,7 @@ export async function getCatalog(force = false): Promise<ICatalog> {
   const [courseItems, moduleItems, lessonItems] = await Promise.all([
     listItems('Kurse', ['Title', 'LmsPflicht', 'LmsGueltigMonate', 'LmsBestehenProzent', 'LmsFristTage', 'LmsPflichtGruppen', 'LmsVerantwortlich', 'LmsVersion', 'LmsVersionErzwingen', 'LmsAktiv']),
     listItems('Module', ['Title', 'LmsKursLookupId', 'LmsReihenfolge']),
-    listItems('Lektionen', ['Title', 'LmsKursLookupId', 'LmsModulLookupId', 'LmsReihenfolge', 'LmsTyp', 'LmsExterneId', 'LmsScormAnbieter', 'LmsLpAssets', 'LmsMaxVersuche', 'LmsAnzahlFragen', 'LmsMischen'])
+    listItems('Lektionen', ['Title', 'LmsKursLookupId', 'LmsModulLookupId', 'LmsReihenfolge', 'LmsTyp', 'LmsExterneId', 'LmsScormAnbieter', 'LmsLpAssets', 'LmsMaxVersuche', 'LmsAnzahlFragen', 'LmsMischen', 'LmsTeilpunkte'])
   ]);
 
   const courses: ICourse[] = courseItems.map(i => ({
@@ -132,7 +136,8 @@ export async function getCatalog(force = false): Promise<ICatalog> {
       lpAssetIds,
       maxAttempts: n(i.fields.LmsMaxVersuche, 3),
       questionCount: n(i.fields.LmsAnzahlFragen, 0),
-      shuffle: i.fields.LmsMischen !== false
+      shuffle: i.fields.LmsMischen !== false,
+      partialCredit: i.fields.LmsTeilpunkte === true
     };
   });
 
@@ -167,19 +172,25 @@ export async function getLesson(courseId: number, lessonId: number): Promise<ILe
 /** Quizfragen (Liste «Quizfragen» ist für Lernende gesperrt). */
 export async function getQuestions(lessonId: number): Promise<IQuestion[]> {
   if (!questionCache || Date.now() - questionCache.at > TTL) {
-    const items = await listItems('Quizfragen', ['Title', 'LmsLektionLookupId', 'LmsAntworten', 'LmsKorrekt', 'LmsReihenfolge', 'LmsPool']);
+    const items = await listItems('Quizfragen', ['Title', 'LmsLektionLookupId', 'LmsAntworten', 'LmsKorrekt', 'LmsReihenfolge', 'LmsPool', 'LmsMehrfach']);
     questionCache = {
       at: Date.now(),
-      data: items.map(i => ({
-        id: n(i.id),
-        lessonId: n(i.fields.LmsLektionLookupId),
-        text: s(i.fields.Title),
-        answers: s(i.fields.LmsAntworten).split('\n').map(a => a.trim()).filter(Boolean),
-        // Im Listenfeld 1-basiert für Redaktorinnen («1,3»), intern 0-basiert
-        correct: s(i.fields.LmsKorrekt).split(/[,;\s]+/).map(x => Number(x) - 1).filter(x => Number.isInteger(x) && x >= 0),
-        order: n(i.fields.LmsReihenfolge),
-        pool: s(i.fields.LmsPool).trim()
-      }))
+      data: items.map(i => {
+        const answers = s(i.fields.LmsAntworten).split('\n').map(a => a.trim()).filter(Boolean);
+        // Im Listenfeld 1-basiert für Redaktorinnen («1,3»), intern 0-basiert; «0» = keine Antwort ist richtig
+        const correct = [...new Set(s(i.fields.LmsKorrekt).split(/[,;\s]+/).map(x => Number(x) - 1)
+          .filter(x => Number.isInteger(x) && x >= 0 && x < answers.length))];
+        return {
+          id: n(i.id),
+          lessonId: n(i.fields.LmsLektionLookupId),
+          text: s(i.fields.Title),
+          answers,
+          correct,
+          order: n(i.fields.LmsReihenfolge),
+          pool: s(i.fields.LmsPool).trim(),
+          multiple: i.fields.LmsMehrfach === true || correct.length > 1
+        };
+      })
     };
   }
   return questionCache.data.filter(q => q.lessonId === lessonId).sort((a, b) => a.order - b.order);

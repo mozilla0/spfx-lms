@@ -116,11 +116,18 @@ cd spfx && npm ci && npm run build
    - Text: Inhalt
    - Video: Einbettungs-URL (z. B. aus Stream «Teilen › Einbetten»)
    - Seite / Datei: URL
-   - Quiz: Fragen in der Liste «Quizfragen», max. Versuche, Fragen pro Versuch, Mischen ja/nein
+   - Quiz: Fragen in der Liste «Quizfragen», max. Versuche, Fragen pro Versuch, Mischen ja/nein,
+     Teilpunkte bei Mehrfachauswahl ja/nein
    - LP-Playlist: per `Import-LearningPathways.ps1`
    - SCORM: per Import-Ansicht im Webpart (Rolle LMS-Admin)
 4. **Quizfragen:** Frage, Lektion, Antworten (eine pro Zeile), korrekte Nummern (z. B. `2` oder `1,3`),
    optional ein Fragepool (Thema). Faustregel: mindestens doppelt so viele Fragen erfassen, wie pro Versuch gezogen werden.
+   - **Einfachauswahl** (Optionsfelder): genau eine korrekte Nummer.
+   - **Mehrfachauswahl** (Kästchen): automatisch bei mehreren korrekten Nummern, oder mit «Mehrfachauswahl»
+     auch bei nur einer – dann verraten die Kästchen nicht, wie viele Antworten stimmen. Mit `0` ist keine
+     Antwort richtig; dann ist die Frage nur gelöst, wenn nichts angekreuzt wird.
+   - **Teilpunkte** (pro Quiz-Lektion): Mehrfachauswahl zählt (richtig angekreuzt − falsch angekreuzt) ÷ Anzahl
+     richtiger Antworten, nie unter 0. Ohne Teilpunkte gilt «alles oder nichts». Einfachauswahl ist immer 0 oder 1.
 5. **Kursversion:** Bei inhaltlichen Änderungen `Version` erhöhen. Muss die neue Version von allen neu
    absolviert werden, «Neue Version neu absolvieren» setzen; der Timer weist den Kurs in der nächsten Nacht neu zu.
 
