@@ -34,10 +34,15 @@ Benötigt die Module `Microsoft.Graph.Authentication`, `Microsoft.Graph.Applicat
 **Per Script (empfohlen),** aus dem geklonten Repo:
 
 ```powershell
-./provisioning/New-LmsFunctionApp.ps1 -SubscriptionId <id> -ResourceGroupName rg-lernwerk `
-    -Name func-lernwerk-<firma> -TenantId <tenant-id> -ApiAudience 'api://lms-api,<app-id>' `
+./provisioning/New-LmsFunctionApp.ps1 -SubscriptionId <id> `
+    -TenantId <tenant-id> -ApiAudience 'api://lms-api,<app-id>' `
     -SharePointHost contoso.sharepoint.com -SitePath /sites/app-lms -WhatIf
 ```
+
+Die Namen folgen der Azure-Konvention `<typ>-<workload>-<umgebung>-<region>-<instanz>`:
+`rg-lernwerk-prod-chno-001`, `func-lernwerk-prod-chno-001`, `asp-lernwerk-prod-chno-001` und
+`stlernwerkprodchno001`. Anpassen mit `-Environment`, `-RegionCode` und `-Instance`, einzeln
+überschreiben mit `-ResourceGroupName`, `-Name`, `-PlanName` und `-StorageAccountName`.
 
 Standard ist **Flex Consumption auf Linux, ohne «Always Ready»**: Ohne Aufrufe entstehen keine Kosten
 für die Rechenzeit, abgerechnet wird nur die tatsächliche Laufzeit. Nach längerem Leerlauf dauert der

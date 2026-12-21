@@ -23,8 +23,14 @@
 
     Benötigt: Azure CLI (az); Node.js 22+ und npm nur für den Build aus api/. Rechte: Mitwirkender auf Abonnement oder Ressourcengruppe.
 
+.PARAMETER Workload
+    Namen nach Azure-Konvention (Cloud Adoption Framework): <typ>-<workload>-<umgebung>-<region>-<instanz>.
+    Standard ergibt rg-lernwerk-prod-chno-001, func-lernwerk-prod-chno-001, asp-lernwerk-prod-chno-001
+    und stlernwerkprodchno001. Mit -Environment, -RegionCode und -Instance anpassen oder mit
+    -ResourceGroupName, -Name, -PlanName und -StorageAccountName einzeln überschreiben.
+
 .PARAMETER Name
-    Name der Function App, weltweit eindeutig, z. B. func-lernwerk-manavis.
+    Name der Function App, weltweit eindeutig. Standard: func-<workload>-<umgebung>-<region>-<instanz>.
 
 .PARAMETER SharePointHost
     z. B. manavis.sharepoint.com – für CORS und die Site-ID.
@@ -36,15 +42,20 @@
     Wert aus New-LmsApiApp.ps1 (LMS_API_AUDIENCE), z. B. api://lms-api,<App-ID>.
 
 .EXAMPLE
-    ./New-LmsFunctionApp.ps1 -SubscriptionId <id> -ResourceGroupName rg-lernwerk -Name func-lernwerk-manavis `
+    ./New-LmsFunctionApp.ps1 -SubscriptionId <id> `
         -TenantId <tenant-id> -ApiAudience 'api://lms-api,<app-id>' `
         -SharePointHost manavis.sharepoint.com -SitePath /sites/app-lms -WhatIf
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)] [string] $SubscriptionId,
-    [Parameter(Mandatory)] [string] $ResourceGroupName,
-    [Parameter(Mandatory)] [ValidatePattern('^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$')] [string] $Name,
+    [ValidatePattern('^[a-z0-9]{2,12}$')] [string] $Workload = 'lernwerk',
+    [ValidateSet('prod', 'test', 'dev')] [string] $Environment = 'prod',
+    [ValidatePattern('^[a-z]{2,6}$')] [string] $RegionCode = 'chno',
+    [ValidatePattern('^\d{3}$')] [string] $Instance = '001',
+    [string] $ResourceGroupName,
+    [ValidatePattern('^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$')] [string] $Name,
+    [string] $PlanName,
     [Parameter(Mandatory)] [string] $TenantId,
     [Parameter(Mandatory)] [string] $ApiAudience,
     [Parameter(Mandatory)] [string] $SharePointHost,
@@ -87,10 +98,16 @@ function New-Secret { [Convert]::ToBase64String([System.Security.Cryptography.Ra
 
 try {
     if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Azure CLI (az) fehlt: https://aka.ms/azcli' }
+    # Namen nach Cloud Adoption Framework: <typ>-<workload>-<umgebung>-<region>-<instanz>
+    $suffix = "$Workload-$Environment-$RegionCode-$Instance"
+    if (-not $ResourceGroupName) { $ResourceGroupName = "rg-$suffix" }
+    if (-not $Name) { $Name = "func-$suffix" }
+    if (-not $PlanName) { $PlanName = "asp-$suffix" }
     if (-not $StorageAccountName) {
-        $StorageAccountName = 'st' + ($Name -replace '[^a-z0-9]', '')
+        $StorageAccountName = 'st' + ($suffix -replace '[^a-z0-9]', '')
         if ($StorageAccountName.Length -gt 24) { $StorageAccountName = $StorageAccountName.Substring(0, 24) }
     }
+    Write-Log "Namen: $ResourceGroupName, $Name, $PlanName, $StorageAccountName."
     $usePackage = Test-Path $PackagePath -PathType Leaf
     if (-not $SkipDeploy -and -not $usePackage -and -not (Test-Path (Join-Path $ApiPath 'package.json'))) {
         throw "Weder API-Paket ($PackagePath) noch API-Ordner ($ApiPath) gefunden. lernwerk-api.zip neben das Script legen, -PackagePath oder -ApiPath angeben oder -SkipDeploy verwenden."
@@ -128,25 +145,84 @@ try {
     $app = Invoke-Az @('functionapp', 'show', '-g', $ResourceGroupName, '-n', $Name) -AllowFail
     if (-not $app) {
         if ($PSCmdlet.ShouldProcess($Name, "Function App ($Plan, Node 24) anlegen")) {
-            $create = @('functionapp', 'create', '-g', $ResourceGroupName, '-n', $Name, '--storage-account', $StorageAccountName,
-                '--runtime', 'node', '--runtime-version', '24')
-            if ($Plan -ne 'Flex') { $create += @('--functions-version', '4') }
             if ($Plan -eq 'Flex') {
-                # Ohne --always-ready: skaliert auf null, keine Grundkosten
-                $create += @('--flexconsumption-location', $Location, '--instance-memory', "$InstanceMemoryMB")
-            }
-            elseif ($Plan -eq 'Dedicated') {
-                $planName = "asp-$Name"
-                if (-not (Invoke-Az @('appservice', 'plan', 'show', '-g', $ResourceGroupName, '-n', $planName) -AllowFail)) {
-                    Invoke-Az @('appservice', 'plan', 'create', '-g', $ResourceGroupName, '-n', $planName, '-l', $Location, '--is-linux', '--sku', $PlanSku) | Out-Null
-                    $summary.Add("App Service Plan $planName ($PlanSku)")
+                # Plan und App per ARM-Vorlage, damit auch der Plan einen Namen nach Konvention bekommt.
+                # Ohne Always Ready: skaliert auf null, keine Grundkosten.
+                $conn0 = (Invoke-Az @('storage', 'account', 'show-connection-string', '-g', $ResourceGroupName, '-n', $StorageAccountName)).connectionString
+                $blobEndpoint = (Invoke-Az @('storage', 'account', 'show', '-g', $ResourceGroupName, '-n', $StorageAccountName)).primaryEndpoints.blob
+                $container = 'app-package-' + ($Name -replace '[^a-z0-9-]', '')
+                if ($container.Length -gt 63) { $container = $container.Substring(0, 63).TrimEnd('-') }
+                Invoke-Az @('storage', 'container', 'create', '--name', $container, '--connection-string', $conn0) | Out-Null
+                $planRef = "[resourceId('Microsoft.Web/serverfarms', '$PlanName')]"
+                $template = [ordered]@{
+                    '$schema'      = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#'
+                    contentVersion = '1.0.0.0'
+                    parameters     = @{ storageConnection = @{ type = 'securestring' } }
+                    resources      = @(
+                        [ordered]@{
+                            type = 'Microsoft.Web/serverfarms'; apiVersion = '2024-04-01'; name = $PlanName; location = $Location
+                            kind = 'functionapp'; sku = @{ tier = 'FlexConsumption'; name = 'FC1' }; properties = @{ reserved = $true }
+                        },
+                        [ordered]@{
+                            type = 'Microsoft.Web/sites'; apiVersion = '2024-04-01'; name = $Name; location = $Location
+                            kind = 'functionapp,linux'; identity = @{ type = 'SystemAssigned' }
+                            dependsOn = @($planRef)
+                            properties = [ordered]@{
+                                serverFarmId = $planRef
+                                httpsOnly    = $true
+                                siteConfig   = @{
+                                    minTlsVersion = '1.2'
+                                    appSettings   = @(
+                                        @{ name = 'AzureWebJobsStorage'; value = "[parameters('storageConnection')]" },
+                                        @{ name = 'DEPLOYMENT_STORAGE_CONNECTION_STRING'; value = "[parameters('storageConnection')]" }
+                                    )
+                                }
+                                functionAppConfig = @{
+                                    deployment          = @{ storage = @{
+                                            type           = 'blobContainer'
+                                            value          = "$blobEndpoint$container"
+                                            authentication = @{ type = 'StorageAccountConnectionString'; storageAccountConnectionStringName = 'DEPLOYMENT_STORAGE_CONNECTION_STRING' }
+                                        } }
+                                    scaleAndConcurrency = @{ maximumInstanceCount = 40; instanceMemoryMB = $InstanceMemoryMB }
+                                    runtime             = @{ name = 'node'; version = '24' }
+                                }
+                            }
+                        }
+                    )
                 }
-                $create += @('--plan', $planName, '--os-type', 'Linux')
+                $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-arm-$(Get-Random)"
+                New-Item -ItemType Directory -Path $tmp -WhatIf:$false | Out-Null
+                try {
+                    $templateFile = Join-Path $tmp 'template.json'
+                    $paramsFile = Join-Path $tmp 'params.json'
+                    $template | ConvertTo-Json -Depth 20 | Set-Content -Path $templateFile -WhatIf:$false
+                    [ordered]@{
+                        '$schema'      = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
+                        contentVersion = '1.0.0.0'
+                        parameters     = @{ storageConnection = @{ value = $conn0 } }
+                    } | ConvertTo-Json -Depth 5 | Set-Content -Path $paramsFile -WhatIf:$false
+                    Invoke-Az @('deployment', 'group', 'create', '-g', $ResourceGroupName, '-n', "lernwerk-$(Get-Date -Format yyyyMMddHHmmss)",
+                        '--template-file', $templateFile, '--parameters', "@$paramsFile") | Out-Null
+                }
+                finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue -WhatIf:$false }
+                $summary.Add("Flex-Plan $PlanName")
+                $app = Invoke-Az @('functionapp', 'show', '-g', $ResourceGroupName, '-n', $Name)
             }
             else {
-                $create += @('--consumption-plan-location', $Location, '--os-type', 'Windows')
+                $create = @('functionapp', 'create', '-g', $ResourceGroupName, '-n', $Name, '--storage-account', $StorageAccountName,
+                    '--runtime', 'node', '--runtime-version', '24', '--functions-version', '4')
+                if ($Plan -eq 'Dedicated') {
+                    if (-not (Invoke-Az @('appservice', 'plan', 'show', '-g', $ResourceGroupName, '-n', $PlanName) -AllowFail)) {
+                        Invoke-Az @('appservice', 'plan', 'create', '-g', $ResourceGroupName, '-n', $PlanName, '-l', $Location, '--is-linux', '--sku', $PlanSku) | Out-Null
+                        $summary.Add("App Service Plan $PlanName ($PlanSku)")
+                    }
+                    $create += @('--plan', $PlanName, '--os-type', 'Linux')
+                }
+                else {
+                    $create += @('--consumption-plan-location', $Location, '--os-type', 'Windows')
+                }
+                $app = Invoke-Az $create
             }
-            $app = Invoke-Az $create
             $summary.Add("Function App $Name")
             Write-Log "Function App $Name angelegt."
         }
