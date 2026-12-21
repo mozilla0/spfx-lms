@@ -41,6 +41,10 @@ export default function PlayerView(props: { courseId: number; lessonId?: number 
   const completed = progress?.status === 'completed';
   const idx = data.lessons.findIndex(l => l.id === lesson.id);
   const following = data.lessons[idx + 1];
+  const courseDone = percentDone(data) === 100;
+  // Nach dem Abschluss: nächste Lektion, sonst die erste noch offene (z. B. übersprungene) Lektion
+  const firstOpen = data.lessons.find(l => l.id !== lesson.id && data.progress.get(l.id)?.status !== 'completed' && isUnlocked(data, l));
+  const continueTo = following && isUnlocked(data, following) ? following : firstOpen;
 
   const onProgress = (p: ILessonProgress): void => {
     setLessonProgress(p);
@@ -52,6 +56,18 @@ export default function PlayerView(props: { courseId: number; lessonId?: number 
     setActionError(undefined);
     try {
       onProgress(await api.completeLesson(props.courseId, lesson.id));
+    } catch (e) {
+      setActionError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadCertificate = async (): Promise<void> => {
+    setBusy(true);
+    setActionError(undefined);
+    try {
+      await api.downloadCertificate(course.id);
     } catch (e) {
       setActionError(e);
     } finally {
@@ -114,7 +130,29 @@ export default function PlayerView(props: { courseId: number; lessonId?: number 
 
           {actionError !== undefined && <ErrorBox error={actionError} />}
 
-          {unlocked && (
+          {unlocked && courseDone && completed && (
+            <div className={styles.courseDone} role="status">
+              <Icon iconName="Ribbon" aria-hidden="true" className={styles.courseDoneIcon} />
+              <div className={styles.main} style={{ gap: 4 }}>
+                <strong>{strings.CourseCompletedTitle}</strong>
+                <span>{strings.CourseCompletedText}</span>
+              </div>
+              <div className={styles.actions}>
+                <div className={styles.pulse}>
+                  <PrimaryButton
+                    iconProps={{ iconName: 'PDF' }}
+                    text={strings.DownloadPdf}
+                    disabled={busy}
+                    onClick={() => { downloadCertificate().catch(() => undefined); }}
+                  />
+                </div>
+                <DefaultButton text={strings.ToCertificates} onClick={() => navigate({ view: 'certificates' })} />
+                <DefaultButton text={strings.BackToCourse} onClick={() => navigate({ view: 'course', courseId: course.id })} />
+              </div>
+            </div>
+          )}
+
+          {unlocked && !(courseDone && completed) && (
             <div className={styles.actions}>
               {MANUAL_TYPES.indexOf(lesson.type) >= 0 && !completed && (
                 <PrimaryButton text={strings.CompleteLesson} disabled={busy} onClick={() => { completeManual().catch(() => undefined); }} />
@@ -122,11 +160,13 @@ export default function PlayerView(props: { courseId: number; lessonId?: number 
               {completed && (
                 <span className={`${styles.badge} ${styles.badgeDone}`}>{strings.LessonCompleted}</span>
               )}
-              {completed && following && (
-                <PrimaryButton
-                  text={`${strings.NextLesson}: ${following.title}`}
-                  onClick={() => navigate({ view: 'player', courseId: course.id, lessonId: following.id })}
-                />
+              {completed && continueTo && (
+                <div className={styles.pulse}>
+                  <PrimaryButton
+                    text={`${continueTo.id === following?.id ? strings.NextLesson : strings.Continue}: ${continueTo.title}`}
+                    onClick={() => navigate({ view: 'player', courseId: course.id, lessonId: continueTo.id })}
+                  />
+                </div>
               )}
             </div>
           )}

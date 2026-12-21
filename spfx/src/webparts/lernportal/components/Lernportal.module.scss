@@ -267,6 +267,24 @@
   }
 }
 
+// Abschluss eines Kurses im Lektionsplayer
+.courseDone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--lms-radius);
+  border: 1px solid var(--lms-primary, #0f6cbd);
+  background: var(--lms-primary-light, #ebf3fc);
+  color: var(--lms-text, #323130);
+}
+
+.courseDoneIcon {
+  font-size: 32px;
+  color: var(--lms-primary, #0f6cbd);
+}
+
 // Fortschrittskarte im Kurskopf: deckend und mit Schatten, damit sie sich vom Kursbild abhebt
 .heroSide {
   background: var(--lms-bg, #fff) !important;

@@ -78,6 +78,10 @@ declare interface ILernportalWebPartStrings {
   CompleteLesson: string;
   LessonCompleted: string;
   NextLesson: string;
+  CourseCompletedTitle: string;
+  CourseCompletedText: string;
+  ToCertificates: string;
+  BackToCourse: string;
   LessonTypeVideo: string;
   LessonTypeText: string;
   LessonTypePage: string;
