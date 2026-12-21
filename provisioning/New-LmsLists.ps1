@@ -161,9 +161,21 @@ try {
         $quiz = Get-PnPList -Identity 'Quizfragen' -Includes HasUniqueRoleAssignments
         if (-not $quiz.HasUniqueRoleAssignments) {
             Set-PnPList -Identity 'Quizfragen' -BreakRoleInheritance -CopyRoleAssignments:$false -ClearSubscopes | Out-Null
-            $owners = Get-PnPGroup -AssociatedOwnerGroup
-            Set-PnPListPermission -Identity 'Quizfragen' -Group $owners -AddRole 'Full Control' | Out-Null
-            Write-Log 'Quizfragen: Vererbung aufgehoben, nur Besitzer berechtigt.'
+            Write-Log 'Quizfragen: Vererbung aufgehoben.'
+        }
+        # Rollenname ist sprachabhängig («Vollzugriff», «Full Control» …) – darum über den Rollentyp suchen.
+        # Wird bei jedem Lauf geprüft, damit ein abgebrochener Lauf die Liste nicht ohne Besitzer zurücklässt.
+        $fullControl = (Get-PnPRoleDefinition | Where-Object { $_.RoleTypeKind -eq 'Administrator' } | Select-Object -First 1).Name
+        $owners = Get-PnPGroup -AssociatedOwnerGroup
+        $ra = Get-PnPProperty -ClientObject (Get-PnPList -Identity 'Quizfragen') -Property RoleAssignments
+        $hasOwners = $false
+        foreach ($r in $ra) {
+            Get-PnPProperty -ClientObject $r -Property Member | Out-Null
+            if ($r.Member.Id -eq $owners.Id) { $hasOwners = $true }
+        }
+        if (-not $hasOwners) {
+            Set-PnPListPermission -Identity 'Quizfragen' -Group $owners -AddRole $fullControl | Out-Null
+            Write-Log "Quizfragen: nur Besitzer berechtigt ($fullControl)."
         }
     }
 
