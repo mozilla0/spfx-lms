@@ -16,11 +16,12 @@
     - Function App (Node 24, Functions v4) mit systemzugewiesener Managed Identity
     - App Settings inkl. erzeugter Secrets (werden nie überschrieben, wenn sie schon existieren)
     - CORS für SharePoint
-    - Deployment der API aus dem Ordner api/ (Build in einem temporären Ordner)
+    - Deployment der API: fertiges Paket lernwerk-api.zip neben dem Script (aus dem GitHub-Release)
+      oder Build aus dem Ordner api/ in einem temporären Ordner
 
     Am Schluss gibt das Script die API-Adresse für das Webpart und die nächsten Befehle aus.
 
-    Benötigt: Azure CLI (az), Node.js 22+ und npm. Rechte: Mitwirkender auf Abonnement oder Ressourcengruppe.
+    Benötigt: Azure CLI (az); Node.js 22+ und npm nur für den Build aus api/. Rechte: Mitwirkender auf Abonnement oder Ressourcengruppe.
 
 .PARAMETER Name
     Name der Function App, weltweit eindeutig, z. B. func-lernwerk-manavis.
@@ -56,6 +57,7 @@ param(
     [string] $SiteId,
     [string] $AdminRole = 'LMS.Admin',
     [string] $AuditArchiveUrl,
+    [string] $PackagePath = (Join-Path $PSScriptRoot 'lernwerk-api.zip'),
     [string] $ApiPath = (Join-Path $PSScriptRoot '..' 'api'),
     [switch] $SkipDeploy,
     [string] $LogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "lms-functionapp-$(Get-Date -Format yyyyMMdd-HHmmss).log")
@@ -89,8 +91,9 @@ try {
         $StorageAccountName = 'st' + ($Name -replace '[^a-z0-9]', '')
         if ($StorageAccountName.Length -gt 24) { $StorageAccountName = $StorageAccountName.Substring(0, 24) }
     }
-    if (-not $SkipDeploy -and -not (Test-Path (Join-Path $ApiPath 'package.json'))) {
-        throw "API-Ordner nicht gefunden: $ApiPath. Script aus dem geklonten Repo starten (provisioning/) oder -ApiPath angeben bzw. -SkipDeploy verwenden."
+    $usePackage = Test-Path $PackagePath -PathType Leaf
+    if (-not $SkipDeploy -and -not $usePackage -and -not (Test-Path (Join-Path $ApiPath 'package.json'))) {
+        throw "Weder API-Paket ($PackagePath) noch API-Ordner ($ApiPath) gefunden. lernwerk-api.zip neben das Script legen, -PackagePath oder -ApiPath angeben oder -SkipDeploy verwenden."
     }
 
     if (-not (Invoke-Az @('account', 'show') -AllowFail)) { & az login --tenant $TenantId | Out-Null }
@@ -221,7 +224,13 @@ try {
     }
 
     # --- Deployment ------------------------------------------------------------
-    if (-not $SkipDeploy -and $PSCmdlet.ShouldProcess($Name, "API aus $ApiPath bauen und deployen")) {
+    if (-not $SkipDeploy -and $usePackage -and $PSCmdlet.ShouldProcess($Name, "API-Paket $PackagePath deployen")) {
+        Write-Log "Deploy $PackagePath …"
+        Invoke-Az @('functionapp', 'deployment', 'source', 'config-zip', '-g', $ResourceGroupName, '-n', $Name, '--src', (Resolve-Path $PackagePath).Path, '--build-remote', 'false') | Out-Null
+        $summary.Add('API deployt (Paket)')
+        Write-Log 'API deployt.'
+    }
+    elseif (-not $SkipDeploy -and -not $usePackage -and $PSCmdlet.ShouldProcess($Name, "API aus $ApiPath bauen und deployen")) {
         $apiFull = (Resolve-Path $ApiPath).Path
         $work = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-api-$(Get-Random)"
         New-Item -ItemType Directory -Path $work | Out-Null
