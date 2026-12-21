@@ -38,7 +38,11 @@ param(
     [Parameter(Mandatory)] [string] $ClientId,
     [Parameter(Mandatory)] [string] $Tenant,
     [string] $CertificatePath,
-    [string] $ContentPath = (Join-Path $PSScriptRoot '..' 'demo' 'security-awareness-m365.json'),
+    [string] $ContentPath = $(
+        # Neben dem Script (entpacktes Demo-Paket) oder im Repo unter demo/
+        $local = Join-Path $PSScriptRoot 'security-awareness-m365.json'
+        if (Test-Path $local) { $local } else { Join-Path $PSScriptRoot '..' 'demo' 'security-awareness-m365.json' }
+    ),
     [Parameter(ParameterSetName = 'Import')] [string[]] $GroupIds = @(),
     [Parameter(ParameterSetName = 'Import')] [string] $VideoUrl,
     [Parameter(ParameterSetName = 'Import')] [switch] $Replace,
