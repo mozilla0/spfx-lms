@@ -17,7 +17,7 @@ export default function CertificateAdmin(): React.ReactElement {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<unknown>(undefined);
   const [done, setDone] = React.useState<string | undefined>(undefined);
-  const [status, setStatus] = React.useState<IBrandingStatus | null | undefined>(undefined);
+  const [status, setStatus] = React.useState<IBrandingStatus | undefined>(undefined);
   const logoInput = React.useRef<HTMLInputElement>(null);
   const bgInput = React.useRef<HTMLInputElement>(null);
   const decorInput = React.useRef<HTMLInputElement>(null);

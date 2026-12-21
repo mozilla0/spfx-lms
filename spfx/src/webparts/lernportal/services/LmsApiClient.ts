@@ -72,8 +72,8 @@ export class LmsApiClient {
 
   /** Personenvorschläge für die Auswahl (nur LMS-Admins). */
   /** Was die API im Ordner der Zertifikatsgestaltung findet (nur LMS-Admins). */
-  public async getBrandingStatus(): Promise<IBrandingStatus | null> {
-    return this._json('GET', '/certificate-branding');
+  public async getBrandingStatus(): Promise<IBrandingStatus | undefined> {
+    return (await this._json<IBrandingStatus | undefined>('GET', '/certificate-branding')) || undefined;
   }
 
   public async searchUsers(search: string): Promise<Array<{ oid: string; name?: string; upn?: string; mail?: string; jobTitle?: string }>> {
