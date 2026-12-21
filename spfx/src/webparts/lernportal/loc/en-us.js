@@ -206,13 +206,13 @@ define([], function () {
     "CertPosBottomLeft": "Unten links",
     "CertPosTopRight": "Oben rechts",
     "CertPosTopLeft": "Oben links",
-    "CertApiSees": "The API sees:",
-    "CertSettingsFile": "Settings",
-    "CertApiFolder": "Folder",
-    "CertApiNoFiles": "no files",
-    "AdminVersionWebPart": "Web part (.sppkg)",
+    "CertApiSees": "Die API sieht:",
+    "CertSettingsFile": "Einstellungen",
+    "CertApiFolder": "Ordner",
+    "CertApiNoFiles": "keine Dateien",
+    "AdminVersionWebPart": "Webpart (.sppkg)",
     "AdminVersionApi": "API",
-    "AdminVersionUnknown": "not reachable",
+    "AdminVersionUnknown": "nicht erreichbar",
     "AdminNoAccess": "Für diese Ansicht brauchst du die Rolle LMS-Admin."
   };
 });

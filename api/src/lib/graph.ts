@@ -45,6 +45,24 @@ export async function graph<T>(path: string, init: { method?: string; body?: unk
   }
 }
 
+/** Lädt Binärinhalt (z. B. /drives/{id}/items/{id}/content); folgt der Weiterleitung zum Download. */
+export async function graphBytes(path: string): Promise<Uint8Array> {
+  const url = path.startsWith('https://') ? path : `${GRAPH}${path}`;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${await token()}` }, redirect: 'follow' });
+    if ((res.status === 429 || res.status === 503) && attempt < 5) {
+      const retry = Number(res.headers.get('Retry-After')) || 2 ** attempt;
+      await sleep(retry * 1000);
+      continue;
+    }
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`Graph GET ${path} → HTTP ${res.status}: ${text.slice(0, 300)}`);
+    }
+    return new Uint8Array(await res.arrayBuffer());
+  }
+}
+
 /** Liest alle Seiten einer Graph-Collection. */
 export async function graphAll<T>(path: string, headers?: Record<string, string>): Promise<T[]> {
   const result: T[] = [];

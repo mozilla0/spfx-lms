@@ -1,4 +1,4 @@
-import { graph } from './graph.js';
+import { graph, graphBytes } from './graph.js';
 import { config } from './config.js';
 
 /**
@@ -88,15 +88,9 @@ export function imageType(bytes: Uint8Array): 'png' | 'jpg' | undefined {
   return undefined;
 }
 
+/** Inhalt direkt über /content laden – der Download-Link fehlt bei $select je nach Berechtigung. */
 async function download(driveId: string, itemId: string): Promise<Uint8Array> {
-  const meta = await graph<{ '@microsoft.graph.downloadUrl'?: string }>(
-    `/drives/${driveId}/items/${itemId}?$select=id,@microsoft.graph.downloadUrl`
-  );
-  const url = meta['@microsoft.graph.downloadUrl'];
-  if (!url) throw new Error('Kein Download-Link für die Zertifikatsdatei.');
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Zertifikatsdatei: HTTP ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
+  return graphBytes(`/drives/${driveId}/items/${itemId}/content`);
 }
 
 async function loadFiles(): Promise<ILoaded> {
