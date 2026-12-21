@@ -70,12 +70,17 @@ export class LmsApiClient {
     await this._openPdf(`/certificates/${courseId}/pdf`);
   }
 
-  /** Personenvorschläge für die Auswahl (nur LMS-Admins). */
+  /** Version der LMS-API. */
+  public async getVersion(): Promise<{ version: string; node?: string }> {
+    return this._json('GET', '/version');
+  }
+
   /** Was die API im Ordner der Zertifikatsgestaltung findet (nur LMS-Admins). */
   public async getBrandingStatus(): Promise<IBrandingStatus | undefined> {
     return (await this._json<IBrandingStatus | undefined>('GET', '/certificate-branding')) || undefined;
   }
 
+  /** Personenvorschläge für die Auswahl (nur LMS-Admins). */
   public async searchUsers(search: string): Promise<Array<{ oid: string; name?: string; upn?: string; mail?: string; jobTitle?: string }>> {
     return this._json('GET', `/manage/users?search=${encodeURIComponent(search.trim())}`);
   }

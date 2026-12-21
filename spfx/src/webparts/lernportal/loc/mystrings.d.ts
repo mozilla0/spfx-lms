@@ -220,6 +220,9 @@ declare interface ILernportalWebPartStrings {
   CertSettingsFile: string;
   CertApiFolder: string;
   CertApiNoFiles: string;
+  AdminVersionWebPart: string;
+  AdminVersionApi: string;
+  AdminVersionUnknown: string;
   AdminNoAccess: string;
 }
 

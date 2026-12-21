@@ -9,6 +9,8 @@ export interface IAppContext {
   branding: BrandingService;
   api: LmsApiClient;
   userDisplayName: string;
+  /** Version des installierten Webparts (.sppkg) */
+  webPartVersion: string;
   route: IRoute;
   navigate: (route: IRoute) => void;
   allCourses: ICourse[];

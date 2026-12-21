@@ -21,6 +21,7 @@ export interface IAppProps {
   configured: boolean;
   startView: ViewName;
   userDisplayName: string;
+  webPartVersion: string;
   isDarkTheme: boolean;
   courses: CourseService;
   branding: BrandingService;
@@ -78,6 +79,7 @@ export default function App(props: IAppProps): React.ReactElement {
     branding: props.branding,
     api: props.api,
     userDisplayName: props.userDisplayName,
+    webPartVersion: props.webPartVersion,
     route,
     navigate,
     allCourses,

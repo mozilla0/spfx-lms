@@ -37,6 +37,7 @@ export default class LernportalWebPart extends BaseClientSideWebPart<ILernportal
       configured,
       startView: this.properties.startView || 'start',
       userDisplayName: this.context.pageContext.user.displayName,
+      webPartVersion: this.context.manifest.version,
       isDarkTheme: this._isDarkTheme,
       courses: new CourseService(this.context.spHttpClient, webUrl),
       branding: new BrandingService(this.context.spHttpClient, webUrl),

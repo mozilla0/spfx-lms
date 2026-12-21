@@ -210,6 +210,9 @@ define([], function () {
     "CertSettingsFile": "Settings",
     "CertApiFolder": "Folder",
     "CertApiNoFiles": "no files",
+    "AdminVersionWebPart": "Web part (.sppkg)",
+    "AdminVersionApi": "API",
+    "AdminVersionUnknown": "not reachable",
     "AdminNoAccess": "Für diese Ansicht brauchst du die Rolle LMS-Admin."
   };
 });

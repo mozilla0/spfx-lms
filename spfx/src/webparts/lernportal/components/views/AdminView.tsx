@@ -10,7 +10,11 @@ import CertificateAdmin from './CertificateAdmin';
 
 /** SCORM-Import für LMS-Admins: Paket prüfen, Dienst wählen, als Lektion anlegen. */
 export default function AdminView(): React.ReactElement {
-  const { dashboard, allCourses, courses, api } = useApp();
+  const { dashboard, allCourses, courses, api, webPartVersion } = useApp();
+  const [apiVersion, setApiVersion] = React.useState<string | undefined>(undefined);
+  React.useEffect(() => {
+    api.getVersion().then(v => setApiVersion(v.version)).catch(() => setApiVersion(strings.AdminVersionUnknown));
+  }, []);
   const [provider, setProvider] = React.useState<ScormProviderId>('openscorm');
   const [file, setFile] = React.useState<File | undefined>(undefined);
   const [inspect, setInspect] = React.useState<IScormInspectResult | undefined>(undefined);
@@ -171,6 +175,10 @@ export default function AdminView(): React.ReactElement {
       )}
 
       {tab === 'certificate' && <CertificateAdmin />}
+
+      <div className={styles.subtle} style={{ fontSize: 12, borderTop: '1px solid var(--lms-border, rgba(128,128,128,.3))', paddingTop: 12 }}>
+        {strings.AdminVersionWebPart} {webPartVersion} · {strings.AdminVersionApi} {apiVersion ?? '…'}
+      </div>
     </div>
   );
 }
