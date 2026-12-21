@@ -39,10 +39,12 @@ Benötigt die Module `Microsoft.Graph.Authentication`, `Microsoft.Graph.Applicat
     -SharePointHost contoso.sharepoint.com -SitePath /sites/app-lms -WhatIf
 ```
 
-Standard ist der **Windows-Verbrauchsplan**: Ohne Aufrufe entstehen keine Kosten für die Rechenzeit,
-abgerechnet wird nur die tatsächliche Laufzeit. Nach längerem Leerlauf dauert der erste Aufruf etwas
-länger (Kaltstart); «Run from Package» hält ihn kurz. Wer keinen Kaltstart will und fixe Kosten in Kauf
-nimmt, nimmt `-Plan Dedicated` (App Service B1 mit «Always On»).
+Standard ist **Flex Consumption auf Linux, ohne «Always Ready»**: Ohne Aufrufe entstehen keine Kosten
+für die Rechenzeit, abgerechnet wird nur die tatsächliche Laufzeit. Nach längerem Leerlauf dauert der
+erste Aufruf etwas länger (Kaltstart). Timer laufen auf Flex in UTC. Das Script prüft, ob Flex in der
+gewählten Region verfügbar ist (`-Location`, Standard `switzerlandnorth`).
+Alternativen: `-Plan WindowsConsumption` (ebenfalls ohne Grundkosten) oder `-Plan Dedicated`
+(App Service B1 mit «Always On», kein Kaltstart, fixe Monatskosten).
 Node 24, weil Microsoft den Support für Node 22 am 30. April 2027 beendet. Das Script legt Storage,
 Function App, Managed Identity, App Settings (inkl. erzeugter Secrets) und CORS an, baut die API und
 deployt sie. Am Schluss gibt es die API-Adresse für das Webpart und die nächsten Befehle aus.
@@ -50,7 +52,7 @@ deployt sie. Am Schluss gibt es die API-Adresse für das Webpart und die nächst
 **Von Hand:**
 
 
-1. Function App anlegen: Windows-Verbrauchsplan, Node 24, Region Schweiz Nord, `WEBSITE_RUN_FROM_PACKAGE=1`.
+1. Function App anlegen: Flex Consumption (Linux), Node 24, ohne «Always Ready», Region Schweiz Nord.
 2. Systemzugewiesene Managed Identity aktivieren.
 3. App Settings gemäss [`api/local.settings.sample.json`](../api/local.settings.sample.json) setzen.
    Secrets (`LMS_PSEUDONYM_SECRET`, `SCORMCLOUD_SECRET_KEY`, `SCORM_WEBHOOK_SECRET`) als Key-Vault-Referenzen.

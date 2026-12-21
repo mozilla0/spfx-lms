@@ -7,10 +7,12 @@
     Idempotent. Legt an bzw. aktualisiert:
     - Ressourcengruppe und Storage Account (Functions-Laufzeit und Tabellen des LMS)
     - Hosting-Plan:
-        WindowsConsumption (Standard): Verbrauchsplan – ohne Aufrufe keine Kosten, abgerechnet wird nur
-                                       die Laufzeit; nach Leerlauf dauert der erste Aufruf etwas länger
-        Dedicated:                     App Service Plan Linux mit «Always On» – kein Kaltstart, fixe Monatskosten
-    - Run-from-Package (WEBSITE_RUN_FROM_PACKAGE=1): verkürzt den Kaltstart auf dem Verbrauchsplan deutlich
+        Flex (Standard):     Flex Consumption auf Linux, ohne «Always Ready» – ohne Aufrufe keine Kosten
+                             für Rechenzeit; nach Leerlauf dauert der erste Aufruf etwas länger
+        WindowsConsumption:  Verbrauchsplan auf Windows – ebenfalls ohne Grundkosten, längerer Kaltstart
+                             (mit Run-from-Package)
+        Dedicated:           App Service Plan Linux mit «Always On» – kein Kaltstart, fixe Monatskosten
+    Hinweis Flex: Timer laufen in UTC (Zuweisungen 05:15 UTC, Audit-Export 02:30 UTC).
     - Function App (Node 24, Functions v4) mit systemzugewiesener Managed Identity
     - App Settings inkl. erzeugter Secrets (werden nie überschrieben, wenn sie schon existieren)
     - CORS für SharePoint
@@ -47,7 +49,8 @@ param(
     [Parameter(Mandatory)] [string] $SharePointHost,
     [Parameter(Mandatory)] [string] $SitePath,
     [string] $Location = 'switzerlandnorth',
-    [ValidateSet('WindowsConsumption', 'Dedicated')] [string] $Plan = 'WindowsConsumption',
+    [ValidateSet('Flex', 'WindowsConsumption', 'Dedicated')] [string] $Plan = 'Flex',
+    [ValidateSet(512, 2048, 4096)] [int] $InstanceMemoryMB = 2048,
     [string] $PlanSku = 'B1',
     [string] $StorageAccountName,
     [string] $SiteId,
@@ -94,6 +97,13 @@ try {
     Invoke-Az @('account', 'set', '--subscription', $SubscriptionId) | Out-Null
     Write-Log "Abonnement $SubscriptionId, Ressourcengruppe $ResourceGroupName, Region $Location, Plan $Plan."
 
+    if ($Plan -eq 'Flex') {
+        $flexRegions = Invoke-Az @('functionapp', 'list-flexconsumption-locations') -AllowFail
+        if ($flexRegions -and -not ($flexRegions.name -contains $Location)) {
+            throw "Flex Consumption ist in $Location nicht verfügbar. Verfügbar u. a.: $((($flexRegions.name | Where-Object { $_ -match 'europe|switzerland|germany|france' }) -join ', ')). Mit -Location wählen."
+        }
+    }
+
     # --- Ressourcengruppe und Storage -----------------------------------------
     if (-not (Invoke-Az @('group', 'show', '-n', $ResourceGroupName) -AllowFail)) {
         if ($PSCmdlet.ShouldProcess($ResourceGroupName, 'Ressourcengruppe anlegen')) {
@@ -117,7 +127,11 @@ try {
         if ($PSCmdlet.ShouldProcess($Name, "Function App ($Plan, Node 24) anlegen")) {
             $create = @('functionapp', 'create', '-g', $ResourceGroupName, '-n', $Name, '--storage-account', $StorageAccountName,
                 '--runtime', 'node', '--runtime-version', '24', '--functions-version', '4')
-            if ($Plan -eq 'Dedicated') {
+            if ($Plan -eq 'Flex') {
+                # Ohne --always-ready: skaliert auf null, keine Grundkosten
+                $create += @('--flex-consumption-location', $Location, '--instance-memory', "$InstanceMemoryMB")
+            }
+            elseif ($Plan -eq 'Dedicated') {
                 $planName = "asp-$Name"
                 if (-not (Invoke-Az @('appservice', 'plan', 'show', '-g', $ResourceGroupName, '-n', $planName) -AllowFail)) {
                     Invoke-Az @('appservice', 'plan', 'create', '-g', $ResourceGroupName, '-n', $planName, '-l', $Location, '--is-linux', '--sku', $PlanSku) | Out-Null
@@ -173,8 +187,10 @@ try {
         LMS_ADMIN_ROLE        = $AdminRole
         LMS_TABLES_CONNECTION = $conn
         LMS_PORTAL_URL        = $portal
-        WEBSITE_TIME_ZONE     = $(if ($Plan -eq 'Dedicated') { 'Europe/Zurich' } else { 'W. Europe Standard Time' })
     }
+    # Flex Consumption unterstützt WEBSITE_TIME_ZONE nicht – Timer laufen dort in UTC
+    if ($Plan -eq 'Dedicated') { $settings['WEBSITE_TIME_ZONE'] = 'Europe/Zurich' }
+    elseif ($Plan -eq 'WindowsConsumption') { $settings['WEBSITE_TIME_ZONE'] = 'W. Europe Standard Time' }
     if ($Plan -eq 'WindowsConsumption') {
         # Paket direkt aus dem Zip ausführen statt entpacken: schnellerer Kaltstart
         $settings['WEBSITE_RUN_FROM_PACKAGE'] = '1'
