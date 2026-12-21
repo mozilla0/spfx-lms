@@ -62,8 +62,8 @@ export async function createCertificatePdf(d: ICertificateData, branding?: ICert
     page.drawText(s, { x: (width - w) / 2, y, size, font, color });
   };
 
-  // Logo oben in der Mitte (max. 200 × 64 pt); der Inhalt rutscht dann etwas nach unten
-  let offset = 0;
+  // Mit Logo oder Hintergrund (z. B. Briefkopf oben) rutscht der Inhalt etwas nach unten
+  let offset = branding?.background ? 40 : 0;
   if (branding?.logo) {
     const logo = await embed(branding.logo);
     if (logo) {
