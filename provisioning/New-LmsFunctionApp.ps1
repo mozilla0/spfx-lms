@@ -16,7 +16,7 @@
     - Function App (Node 24, Functions v4) mit systemzugewiesener Managed Identity
     - App Settings inkl. erzeugter Secrets (werden nie überschrieben, wenn sie schon existieren)
     - CORS für SharePoint
-    - Deployment der API: fertiges Paket lernwerk-api.zip neben dem Script (aus dem GitHub-Release)
+    - Deployment der API: fertiges Paket lernwerk-api.zip neben dem Script
       oder Build aus dem Ordner api/ in einem temporären Ordner
 
     Am Schluss gibt das Script die API-Adresse für das Webpart und die nächsten Befehle aus.
