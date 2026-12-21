@@ -62,7 +62,7 @@ $summary = [System.Collections.Generic.List[string]]::new()
 function Write-Log([string] $Message, [string] $Level = 'INFO') {
     $line = "{0} [{1}] {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
     Write-Host $line
-    Add-Content -Path $LogPath -Value $line
+    Add-Content -Path $LogPath -Value $line -WhatIf:$false
 }
 
 function Invoke-WithRetry([scriptblock] $Action) {
@@ -87,7 +87,26 @@ try {
     # --- App-Registrierung ---------------------------------------------------
     $app = Get-MgApplication -Filter "displayName eq '$DisplayName'" -All | Select-Object -First 1
     if (-not $app) {
-        if (-not $PSCmdlet.ShouldProcess($DisplayName, 'App-Registrierung anlegen')) { return }
+        if (-not $PSCmdlet.ShouldProcess($DisplayName, 'App-Registrierung anlegen')) {
+            # Vorschau: Ohne App können die weiteren Schritte nicht geprüft werden, darum hier alle auflisten
+            $null = $PSCmdlet.ShouldProcess($DisplayName, "App-ID-URI $IdentifierUri setzen (Fallback api://<App-ID>)")
+            $null = $PSCmdlet.ShouldProcess($DisplayName, 'Scope user_impersonation, Rolle LMS.Admin und v2-Tokens setzen')
+            if (Test-Path $LogoPath) { $null = $PSCmdlet.ShouldProcess($DisplayName, "Logo $(Split-Path $LogoPath -Leaf) hochladen") }
+            $null = $PSCmdlet.ShouldProcess($DisplayName, 'Unternehmensanwendung anlegen')
+            if (-not $SkipAdminGroup) {
+                $target = if ($AdminGroupId) { $AdminGroupId } else { $AdminGroupName }
+                if (-not $AdminGroupId -and -not (Get-MgGroup -Filter "displayName eq '$AdminGroupName'" -All | Select-Object -First 1)) {
+                    $null = $PSCmdlet.ShouldProcess($AdminGroupName, 'Sicherheitsgruppe anlegen')
+                }
+                foreach ($upn in $AdminMembers) { $null = $PSCmdlet.ShouldProcess($target, "$upn aufnehmen") }
+                $null = $PSCmdlet.ShouldProcess($target, 'Rolle LMS.Admin zuweisen')
+            }
+            if ($FunctionPrincipalId) {
+                $perms = @('Sites.Selected', 'GroupMember.Read.All', 'User.Read.All') + @(if ($EnableReminders) { 'Mail.Send' })
+                foreach ($perm in $perms) { $null = $PSCmdlet.ShouldProcess($FunctionPrincipalId, "Graph-Berechtigung $perm erteilen") }
+            }
+            return
+        }
         $app = New-MgApplication -DisplayName $DisplayName -SignInAudience AzureADMyOrg `
             -Description 'API des Lernportals Lernwerk (SharePoint): Fortschritt, Quiz, Zertifikate, Zuweisungen.' `
             -Notes 'Angelegt mit provisioning/New-LmsApiApp.ps1 (github.com/mozilla0/spfx-lms)'
