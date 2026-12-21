@@ -333,7 +333,15 @@ try {
     }
 
     # --- Kontrolle und Ausgabe --------------------------------------------------
-    $hostName = (Invoke-Az @('functionapp', 'show', '-g', $ResourceGroupName, '-n', $Name)).defaultHostName
+    # Flex-Apps haben teils einen eindeutigen Hostnamen mit Hash; defaultHostName ist dann je nach CLI-Version leer
+    $shown = Invoke-Az @('functionapp', 'show', '-g', $ResourceGroupName, '-n', $Name)
+    $hostName = @($shown.defaultHostName, $shown.properties.defaultHostName, @($shown.hostNames)[0], @($shown.enabledHostNames | Where-Object { $_ -notmatch '\.scm\.' })[0]) |
+        Where-Object { $_ } | Select-Object -First 1
+    if (-not $hostName) {
+        $arm = Invoke-Az @('rest', '--method', 'get', '--url', "https://management.azure.com/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Web/sites/$($Name)?api-version=2024-04-01") -AllowFail
+        $hostName = @($arm.properties.defaultHostName, @($arm.properties.hostNames)[0]) | Where-Object { $_ } | Select-Object -First 1
+    }
+    if (-not $hostName) { Write-Log 'Hostname der Function App nicht ermittelbar – im Portal unter «Übersicht › Standarddomäne» nachsehen.' 'WARN'; $hostName = '<standarddomäne>' }
     $apiUrl = "https://$hostName/api"
     if (-not $SkipDeploy -and -not $WhatIfPreference) {
         Start-Sleep -Seconds 20
