@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DefaultButton, MessageBar, MessageBarType, NormalPeoplePicker, PrimaryButton, TextField, type IPersonaProps } from '@fluentui/react';
+import { DefaultButton, MessageBar, MessageBarType, NormalPeoplePicker, Persona, PersonaSize, PrimaryButton, TextField, type IPersonaProps } from '@fluentui/react';
 import * as strings from 'LernportalWebPartStrings';
 import styles from '../Lernportal.module.scss';
 import { format, formatDate, useApp } from '../AppContext';
@@ -64,9 +64,11 @@ export default function LearnerAdmin(): React.ReactElement {
   };
 
   return (
-    <section className={styles.card}>
-      <h2 className={styles.h2}>{strings.LearnerTitle}</h2>
-      <p className={styles.subtle} style={{ margin: 0 }}>{strings.LearnerIntro}</p>
+    <section className={`${styles.card} ${styles.learnerCard}`}>
+      <div>
+        <h2 className={styles.h2} style={{ marginBottom: 6 }}>{strings.LearnerTitle}</h2>
+        <p className={styles.subtle} style={{ margin: 0, lineHeight: 1.5 }}>{strings.LearnerIntro}</p>
+      </div>
       <NormalPeoplePicker
         itemLimit={1}
         selectedItems={selected}
@@ -98,13 +100,16 @@ export default function LearnerAdmin(): React.ReactElement {
 
       {data && (
         <>
-          <strong>{data.user.name} <span className={styles.subtle} style={{ fontWeight: 400 }}>{data.user.upn}</span></strong>
+          <div className={styles.learnerHead}>
+            <Persona text={data.user.name} secondaryText={data.user.upn} size={PersonaSize.size48} />
+          </div>
           {data.courses.length === 0 && <MessageBar>{strings.LearnerNoCourses}</MessageBar>}
-          <div className={styles.list}>
+          <div className={styles.learnerCourses}>
             {data.courses.map(c => (
-              <div key={c.courseId} className={styles.listRow} style={{ flexWrap: 'wrap', cursor: 'default' }}>
+              <div key={c.courseId} className={styles.learnerCourse}>
+                <div className={styles.learnerCourseHead}>
                 <span className={styles.grow}>
-                  <strong style={{ display: 'block' }}>{c.title}</strong>
+                  <strong style={{ display: 'block', fontSize: 16, marginBottom: 4 }}>{c.title}</strong>
                   <span className={styles.subtle} style={{ fontSize: 13 }}>
                     {c.percent} {strings.Percent}
                     {c.completedAt ? ` · ${strings.StatusCompleted} ${formatDate(c.completedAt)}` : ''}
@@ -114,7 +119,8 @@ export default function LearnerAdmin(): React.ReactElement {
                   </span>
                 </span>
                 <StatusBadge status={c.status} />
-                <div className={styles.actions} style={{ width: '100%' }}>
+                </div>
+                <div className={styles.actions}>
                   {c.status !== 'not_started' && (
                     <DefaultButton
                       text={strings.LearnerReset}
