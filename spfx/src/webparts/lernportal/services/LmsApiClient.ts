@@ -72,17 +72,17 @@ export class LmsApiClient {
 
   /** Personenvorschläge für die Auswahl (nur LMS-Admins). */
   public async searchUsers(search: string): Promise<Array<{ oid: string; name?: string; upn?: string; mail?: string; jobTitle?: string }>> {
-    return this._json('GET', `/admin/users?search=${encodeURIComponent(search.trim())}`);
+    return this._json('GET', `/manage/users?search=${encodeURIComponent(search.trim())}`);
   }
 
   /** Stand einer Person (nur LMS-Admins). */
   public async getLearner(user: string): Promise<ILearnerOverview> {
-    return this._json<ILearnerOverview>('GET', `/admin/learner?user=${encodeURIComponent(user.trim())}`);
+    return this._json<ILearnerOverview>('GET', `/manage/learner?user=${encodeURIComponent(user.trim())}`);
   }
 
   /** Kurs zurücksetzen, Zertifikat widerrufen oder Quiz-Versuche freigeben (nur LMS-Admins). */
   public async learnerAction(action: ILearnerAction): Promise<{ ok: boolean; message: string }> {
-    return this._json<{ ok: boolean; message: string }>('POST', '/admin/learner/action', action);
+    return this._json<{ ok: boolean; message: string }>('POST', '/manage/learner/action', action);
   }
 
   /** Zertifikat-Vorschau mit Beispieldaten (nur LMS-Admins). */

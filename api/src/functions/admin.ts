@@ -44,7 +44,7 @@ async function resolveUser(query: string): Promise<IGraphUser> {
 
 /** Vorschläge für die Personenauswahl: Name, UPN oder E-Mail beginnt mit dem Suchtext. */
 app.http('adminUserSearch', {
-  route: 'admin/users',
+  route: 'manage/users',
   methods: ['GET'],
   authLevel: 'anonymous',
   handler: authed(async req => {
@@ -59,7 +59,7 @@ app.http('adminUserSearch', {
 });
 
 app.http('adminLearner', {
-  route: 'admin/learner',
+  route: 'manage/learner',
   methods: ['GET'],
   authLevel: 'anonymous',
   handler: authed(async req => {
@@ -109,7 +109,7 @@ interface IAction {
 }
 
 app.http('adminLearnerAction', {
-  route: 'admin/learner/action',
+  route: 'manage/learner/action',
   methods: ['POST'],
   authLevel: 'anonymous',
   handler: authed(async (req, admin) => {
