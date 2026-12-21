@@ -33,7 +33,7 @@
     Name der Function App, weltweit eindeutig. Standard: func-<workload>-<umgebung>-<region>-<instanz>.
 
 .PARAMETER SharePointHost
-    z. B. manavis.sharepoint.com – für CORS und die Site-ID.
+    z. B. contoso.sharepoint.com – für CORS und die Site-ID.
 
 .PARAMETER SitePath
     Pfad der Lernportal-Website, z. B. /sites/app-lms.
@@ -44,7 +44,7 @@
 .EXAMPLE
     ./New-LmsFunctionApp.ps1 -SubscriptionId <id> `
         -TenantId <tenant-id> -ApiAudience 'api://lms-api,<app-id>' `
-        -SharePointHost manavis.sharepoint.com -SitePath /sites/app-lms -WhatIf
+        -SharePointHost contoso.sharepoint.com -SitePath /sites/app-lms -WhatIf
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
