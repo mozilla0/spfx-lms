@@ -146,6 +146,20 @@ define([], function () {
     "AdminCertTitle": "Zertifikat gestalten",
     "AdminCertIntro": "Logo und Hintergrund liegen in der Bibliothek «Lernmedien» im Ordner «Zertifikat» (logo.png bzw. hintergrund.jpg, PNG oder JPG). Farben und Aussteller stellst du in der Function App ein. Die Vorschau lädt die Dateien neu.",
     "AdminCertPreview": "Vorschau öffnen",
+    "LearnerTitle": "Lernende verwalten",
+    "LearnerIntro": "Stand einer Person ansehen, einen Kurs zurücksetzen, ein Zertifikat widerrufen oder aufgebrauchte Quiz-Versuche freigeben. Jede Aktion wird mit Begründung im Audit-Log festgehalten.",
+    "LearnerSearch": "UPN oder E-Mail-Adresse, dann Enter",
+    "LearnerNoCourses": "Für diese Person gibt es noch keinen Fortschritt und keine Zuweisungen.",
+    "LearnerReset": "Kurs zurücksetzen",
+    "LearnerRevoke": "Zertifikat widerrufen",
+    "LearnerAttempts": "Versuche freigeben: {0} ({1}/{2})",
+    "LearnerAttemptsShort": "Versuche freigeben",
+    "LearnerResetHint": "Fortschritt, Quiz-Versuche und ein allfälliges Zertifikat werden gelöscht. Die Person beginnt den Kurs von vorne; eine Pflichtschulung ist wieder offen.",
+    "LearnerRevokeHint": "Das Zertifikat wird ungültig und der Kurs zurückgesetzt. Bereits heruntergeladene PDFs lassen sich nicht zurückholen – der Widerruf steht mit Prüfnummer im Audit-Log.",
+    "LearnerAttemptsHint": "Die bisherigen Versuche dieses Quiz werden gelöscht, die Person kann es erneut versuchen. Der übrige Fortschritt bleibt.",
+    "LearnerReason": "Begründung (für das Audit-Log)",
+    "LearnerConfirm": "Ausführen",
+    "LearnerCancel": "Abbrechen",
     "AdminNoAccess": "Für diese Ansicht brauchst du die Rolle LMS-Admin."
   };
 });

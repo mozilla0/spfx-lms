@@ -180,12 +180,15 @@ export async function recomputeCourse(user: IUser, courseId: number, lastLessonI
   return entity;
 }
 
+export type ResetReason = 'recertification' | 'new_version' | 'admin_reset' | 'revoked';
+
 /**
- * Fortschritt eines Kurses zurücksetzen (Timer-Job): bei abgelaufener Gültigkeit oder
- * wenn eine neue Kursversion neu absolviert werden muss. Das Audit-Log bleibt erhalten.
+ * Fortschritt eines Kurses zurücksetzen: per Timer bei abgelaufener Gültigkeit oder neuer
+ * Kursversion, oder durch LMS-Admins (zurücksetzen, Zertifikat widerrufen). Das Audit-Log bleibt erhalten.
  */
 export async function resetCourse(
-  oid: string, courseId: number, reason: 'recertification' | 'new_version', previousVersion?: string
+  oid: string, courseId: number, reason: ResetReason, previousVersion?: string,
+  by?: { oid: string; upn?: string; note?: string }
 ): Promise<void> {
   const progress = await getCourseProgress(oid, courseId);
   for (const p of progress) await deleteEntity('progress', oid, p.rowKey);
@@ -197,6 +200,6 @@ export async function resetCourse(
   await deleteEntity('courseStatus', oid, String(courseId));
   await audit({
     action: 'course_reset', oid, courseId, courseVersion: (await getCourse(courseId))?.version,
-    detail: { reason, previousVersion }
+    detail: { reason, previousVersion, ...(by ? { byOid: by.oid, byUpn: by.upn, note: by.note } : {}) }
   });
 }

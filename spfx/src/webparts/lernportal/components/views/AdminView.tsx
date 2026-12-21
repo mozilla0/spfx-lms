@@ -5,6 +5,7 @@ import styles from '../Lernportal.module.scss';
 import { format, useApp } from '../AppContext';
 import { ErrorBox } from '../shared/Shared';
 import type { IModule, IScormInspectResult, ScormProviderId } from '../../models';
+import LearnerAdmin from './LearnerAdmin';
 
 /** SCORM-Import für LMS-Admins: Paket prüfen, Dienst wählen, als Lektion anlegen. */
 export default function AdminView(): React.ReactElement {
@@ -135,6 +136,8 @@ export default function AdminView(): React.ReactElement {
 
       {error !== undefined && <ErrorBox error={error} />}
       {done && <MessageBar messageBarType={MessageBarType.success}>{done}</MessageBar>}
+
+      <LearnerAdmin />
 
       <section className={styles.card}>
         <h2 className={styles.h2}>{strings.AdminCertTitle}</h2>

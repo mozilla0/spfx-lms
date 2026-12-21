@@ -17,6 +17,8 @@ export type AuditAction =
   | 'course_completed'
   | 'course_reset'
   | 'certificate_issued'
+  | 'certificate_revoked'
+  | 'quiz_attempts_reset'
   | 'assignment_created'
   | 'scorm_imported';
 

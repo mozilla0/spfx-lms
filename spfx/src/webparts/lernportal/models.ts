@@ -171,3 +171,26 @@ export interface IRoute {
   courseId?: number;
   lessonId?: number;
 }
+
+export interface ILearnerOverview {
+  user: { oid: string; name?: string; upn?: string };
+  courses: Array<{
+    courseId: number;
+    title: string;
+    mandatory: boolean;
+    status: ProgressStatus;
+    percent: number;
+    completedAt?: string;
+    validUntil?: string;
+    courseVersion?: string;
+    quizzes: Array<{ lessonId: number; title: string; attemptsUsed: number; maxAttempts: number; passed: boolean }>;
+  }>;
+}
+
+export interface ILearnerAction {
+  user: string;
+  action: 'reset' | 'revoke' | 'attempts';
+  courseId: number;
+  lessonId?: number;
+  reason: string;
+}

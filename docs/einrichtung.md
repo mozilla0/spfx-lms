@@ -135,6 +135,20 @@ Bestehende Websites: `New-LmsLists.ps1` erneut ausführen, es ergänzt nur die n
 
 Zum Ausprobieren gibt es einen fertigen Demo-Kurs: siehe [`demo/README.md`](../demo/README.md).
 
+## Lernende verwalten
+
+Im Lernportal unter **Verwaltung › Lernende verwalten** (Rolle LMS.Admin) eine Person per UPN oder
+E-Mail-Adresse suchen. Pro Kurs gibt es drei Aktionen, jede mit Pflicht-Begründung fürs Audit-Log:
+
+| Aktion | Wirkung | Audit-Log |
+|---|---|---|
+| Kurs zurücksetzen | Fortschritt, Quiz-Versuche und Zertifikat werden gelöscht; eine Pflichtschulung ist wieder offen | `course_reset` (Grund `admin_reset`, wer, Begründung) |
+| Zertifikat widerrufen | wie Zurücksetzen; bereits geladene PDFs bleiben im Umlauf | `certificate_revoked` mit Prüfnummer, dann `course_reset` (Grund `revoked`) |
+| Versuche freigeben | löscht die Versuche eines nicht bestandenen Quiz; übriger Fortschritt bleibt | `quiz_attempts_reset` |
+
+Die Funktion braucht die Graph-Berechtigung `User.Read.All` der Managed Identity (wird mit
+`New-LmsApiApp.ps1 -FunctionPrincipalId …` vergeben).
+
 ## Zertifikat gestalten
 
 Das Zertifikat (PDF, A4 quer) kann ein Firmenlogo und einen Hintergrund enthalten. Beides liegt als

@@ -156,6 +156,20 @@ declare interface ILernportalWebPartStrings {
   AdminCertTitle: string;
   AdminCertIntro: string;
   AdminCertPreview: string;
+  LearnerTitle: string;
+  LearnerIntro: string;
+  LearnerSearch: string;
+  LearnerNoCourses: string;
+  LearnerReset: string;
+  LearnerRevoke: string;
+  LearnerAttempts: string;
+  LearnerAttemptsShort: string;
+  LearnerResetHint: string;
+  LearnerRevokeHint: string;
+  LearnerAttemptsHint: string;
+  LearnerReason: string;
+  LearnerConfirm: string;
+  LearnerCancel: string;
   AdminNoAccess: string;
 }
 

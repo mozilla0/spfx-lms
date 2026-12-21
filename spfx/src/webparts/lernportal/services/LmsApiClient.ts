@@ -1,8 +1,7 @@
 import { AadHttpClient, type AadHttpClientFactory, type HttpClientResponse } from '@microsoft/sp-http';
 import type {
   IDashboard, ILessonProgress, IQuiz, IQuizResult, IScormImportResult, IScormInspectResult,
-  IScormLaunch, ITeamOverview, ScormProviderId
-} from '../models';
+  IScormLaunch, ITeamOverview, ScormProviderId, ILearnerAction, ILearnerOverview } from '../models';
 
 /**
  * Zugriff auf die LMS-API (Azure Functions) mit dem Entra-Token des Benutzers.
@@ -69,6 +68,16 @@ export class LmsApiClient {
   /** Lädt das Zertifikat als PDF und öffnet es im Browser. */
   public async downloadCertificate(courseId: number): Promise<void> {
     await this._openPdf(`/certificates/${courseId}/pdf`);
+  }
+
+  /** Stand einer Person (nur LMS-Admins). */
+  public async getLearner(user: string): Promise<ILearnerOverview> {
+    return this._json<ILearnerOverview>('GET', `/admin/learner?user=${encodeURIComponent(user.trim())}`);
+  }
+
+  /** Kurs zurücksetzen, Zertifikat widerrufen oder Quiz-Versuche freigeben (nur LMS-Admins). */
+  public async learnerAction(action: ILearnerAction): Promise<{ ok: boolean; message: string }> {
+    return this._json<{ ok: boolean; message: string }>('POST', '/admin/learner/action', action);
   }
 
   /** Zertifikat-Vorschau mit Beispieldaten (nur LMS-Admins). */
