@@ -132,7 +132,7 @@ try {
                 '--runtime', 'node', '--runtime-version', '24', '--functions-version', '4')
             if ($Plan -eq 'Flex') {
                 # Ohne --always-ready: skaliert auf null, keine Grundkosten
-                $create += @('--flex-consumption-location', $Location, '--instance-memory', "$InstanceMemoryMB")
+                $create += @('--flexconsumption-location', $Location, '--instance-memory', "$InstanceMemoryMB")
             }
             elseif ($Plan -eq 'Dedicated') {
                 $planName = "asp-$Name"
