@@ -135,6 +135,19 @@ export default function AdminView(): React.ReactElement {
 
       {error !== undefined && <ErrorBox error={error} />}
       {done && <MessageBar messageBarType={MessageBarType.success}>{done}</MessageBar>}
+
+      <section className={styles.card}>
+        <h2 className={styles.h2}>{strings.AdminCertTitle}</h2>
+        <p className={styles.subtle} style={{ margin: 0 }}>{strings.AdminCertIntro}</p>
+        <div className={styles.actions}>
+          <DefaultButton
+            iconProps={{ iconName: 'PDF' }}
+            text={strings.AdminCertPreview}
+            disabled={busy}
+            onClick={() => { run(() => api.previewCertificate()).catch(() => undefined); }}
+          />
+        </div>
+      </section>
     </div>
   );
 }

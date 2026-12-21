@@ -68,7 +68,16 @@ export class LmsApiClient {
 
   /** Lädt das Zertifikat als PDF und öffnet es im Browser. */
   public async downloadCertificate(courseId: number): Promise<void> {
-    const res = await this._send('GET', `/certificates/${courseId}/pdf`);
+    await this._openPdf(`/certificates/${courseId}/pdf`);
+  }
+
+  /** Zertifikat-Vorschau mit Beispieldaten (nur LMS-Admins). */
+  public async previewCertificate(): Promise<void> {
+    await this._openPdf('/certificate-preview');
+  }
+
+  private async _openPdf(path: string): Promise<void> {
+    const res = await this._send('GET', path);
     if (!res.ok) throw new Error(await this._errorText(res));
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);

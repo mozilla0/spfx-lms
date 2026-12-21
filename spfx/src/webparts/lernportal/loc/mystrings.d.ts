@@ -149,6 +149,9 @@ declare interface ILernportalWebPartStrings {
   AdminTargetModule: string;
   AdminImport: string;
   AdminImported: string;
+  AdminCertTitle: string;
+  AdminCertIntro: string;
+  AdminCertPreview: string;
   AdminNoAccess: string;
 }
 

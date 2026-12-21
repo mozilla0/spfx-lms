@@ -139,6 +139,9 @@ define([], function () {
     "AdminTargetModule": "Modul",
     "AdminImport": "Importieren",
     "AdminImported": "Import abgeschlossen. Die Lektion «{0}» wurde angelegt.",
+    "AdminCertTitle": "Zertifikat gestalten",
+    "AdminCertIntro": "Logo und Hintergrund liegen in der Bibliothek «Lernmedien» im Ordner «Zertifikat» (logo.png bzw. hintergrund.jpg, PNG oder JPG). Farben und Aussteller stellst du in der Function App ein. Die Vorschau lädt die Dateien neu.",
+    "AdminCertPreview": "Vorschau öffnen",
     "AdminNoAccess": "Für diese Ansicht brauchst du die Rolle LMS-Admin."
   };
 });

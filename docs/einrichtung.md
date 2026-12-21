@@ -128,6 +128,40 @@ Bestehende Websites: `New-LmsLists.ps1` erneut ausführen, es ergänzt nur die n
 
 Zum Ausprobieren gibt es einen fertigen Demo-Kurs: siehe [`demo/README.md`](../demo/README.md).
 
+## Zertifikat gestalten
+
+Das Zertifikat (PDF, A4 quer) kann ein Firmenlogo und einen Hintergrund enthalten. Beides liegt als
+Datei in der Bibliothek **Lernmedien** im Ordner **Zertifikat** und lässt sich ohne Deployment austauschen:
+
+| Datei | Wirkung |
+|---|---|
+| `logo.png` oder `logo.jpg` | Logo oben in der Mitte, max. 200 × 64 pt (z. B. 600 × 200 px, transparent) |
+| `hintergrund.png` oder `hintergrund.jpg` | seitenfüllender Hintergrund, z. B. 3508 × 2480 px; den unteren Rand ruhig halten |
+
+Farben und Aussteller sind App Settings der Function App:
+
+| App Setting | Beispiel | Wirkung |
+|---|---|---|
+| `LMS_CERT_ACCENT` | `#3D5F82` | Farbe von Titel und Rahmen |
+| `LMS_CERT_TEXT` | `#14181D` | Textfarbe (bei dunklem Hintergrund hell wählen) |
+| `LMS_CERT_ISSUER` | `Contoso AG` | Aussteller unten rechts |
+| `LMS_CERT_BORDER` | `false` | Rahmen aus; ohne Angabe nur ohne Hintergrund |
+| `LMS_CERT_FOLDER` | `Lernmedien/Zertifikat` | anderer Ablageort |
+
+Am einfachsten mit dem Script:
+
+```powershell
+./provisioning/Set-LmsCertificateBranding.ps1 -SiteUrl https://contoso.sharepoint.com/sites/app-lms `
+    -ClientId <pnp-app-id> -Tenant contoso.onmicrosoft.com `
+    -LogoPath ./logo.png -BackgroundPath ./hintergrund.jpg `
+    -FunctionAppName func-lernwerk-prod-chno-001 -ResourceGroupName rg-lernwerk-prod-chno-001 `
+    -Accent '#3D5F82' -Issuer 'Contoso AG' -WhatIf
+```
+
+Kontrolle im Lernportal unter **Verwaltung › Zertifikat gestalten › Vorschau öffnen** (nur mit Rolle
+LMS.Admin). Die Vorschau lädt Logo und Hintergrund neu; ausgestellte Zertifikate übernehmen Änderungen
+nach spätestens 10 Minuten.
+
 ## 6. Learning Pathways
 
 ```powershell
