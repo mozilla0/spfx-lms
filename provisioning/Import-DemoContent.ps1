@@ -31,6 +31,10 @@
 
 .EXAMPLE
     ./Import-DemoContent.ps1 -SiteUrl https://contoso.sharepoint.com/sites/lernportal -ClientId <id> -Tenant contoso.onmicrosoft.com -Remove
+
+.EXAMPLE
+    # Nur das Kursbild hochladen und beim bestehenden Kurs setzen (Fortschritt bleibt erhalten)
+    ./Import-DemoContent.ps1 -SiteUrl https://contoso.sharepoint.com/sites/lernportal -ClientId <id> -Tenant contoso.onmicrosoft.com -UpdateImage
 #>
 [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Import')]
 param(
@@ -46,6 +50,7 @@ param(
     [Parameter(ParameterSetName = 'Import')] [string[]] $GroupIds = @(),
     [Parameter(ParameterSetName = 'Import')] [string] $VideoUrl,
     [Parameter(ParameterSetName = 'Import')] [switch] $Replace,
+    [Parameter(ParameterSetName = 'Image', Mandatory)] [switch] $UpdateImage,
     [Parameter(ParameterSetName = 'Remove', Mandatory)] [switch] $Remove,
     [string] $MediaLibrary = 'Lernmedien',
     [string] $LogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "lms-demo-$(Get-Date -Format yyyyMMdd-HHmmss).log")
@@ -89,12 +94,27 @@ function Remove-DemoCourse([string] $Title) {
     Write-Log "Kurs «$Title» entfernt (im Papierkorb wiederherstellbar)."
 }
 
-function Get-VideoEmbedUrl([string] $LocalPath) {
+function Get-MediaLibrary {
     $lib = Get-PnPList -Identity $MediaLibrary -ErrorAction SilentlyContinue
     if (-not $lib -and $PSCmdlet.ShouldProcess($MediaLibrary, 'Dokumentbibliothek anlegen')) {
         $lib = New-PnPList -Title $MediaLibrary -Template DocumentLibrary -OnQuickLaunch:$false
         Write-Log "Bibliothek «$MediaLibrary» angelegt."
     }
+    return $lib
+}
+
+function Get-ImageUrl([string] $LocalPath) {
+    if (-not (Test-Path $LocalPath)) { Write-Log "Kursbild nicht gefunden: $LocalPath" 'WARN'; return '' }
+    if (-not (Get-MediaLibrary)) { return '' }
+    if (-not $PSCmdlet.ShouldProcess((Split-Path $LocalPath -Leaf), "Kursbild nach «$MediaLibrary» hochladen")) { return '' }
+    $file = Invoke-WithRetry { Add-PnPFile -Path $LocalPath -Folder $MediaLibrary }
+    Write-Log "Kursbild hochgeladen: $($file.ServerRelativeUrl)"
+    $uri = [Uri]$SiteUrl
+    return "$($uri.Scheme)://$($uri.Host)$($file.ServerRelativeUrl)"
+}
+
+function Get-VideoEmbedUrl([string] $LocalPath) {
+    $lib = Get-MediaLibrary
     if (-not $lib) { return '' }
     if (-not $PSCmdlet.ShouldProcess((Split-Path $LocalPath -Leaf), "Video nach «$MediaLibrary» hochladen")) { return '' }
     $file = Invoke-WithRetry { Add-PnPFile -Path $LocalPath -Folder $MediaLibrary }
@@ -123,6 +143,19 @@ try {
         return
     }
 
+    $imageUrl = ''
+    if ($content.image) { $imageUrl = Get-ImageUrl (Join-Path (Split-Path $ContentPath -Parent) $content.image) }
+
+    if ($UpdateImage) {
+        $course = Get-PnPListItem -List 'Kurse' -PageSize 500 | Where-Object { $_['Title'] -eq $title } | Select-Object -First 1
+        if (-not $course) { throw "Kurs «$title» nicht gefunden. Zuerst ohne -UpdateImage importieren." }
+        if ($imageUrl -and $PSCmdlet.ShouldProcess($title, 'Kursbild setzen')) {
+            Invoke-WithRetry { Set-PnPListItem -List 'Kurse' -Identity $course.Id -Values @{ LmsBildUrl = $imageUrl } | Out-Null }
+            Write-Log "Kursbild bei «$title» gesetzt."
+        }
+        return
+    }
+
     $existing = Get-PnPListItem -List 'Kurse' -PageSize 500 | Where-Object { $_['Title'] -eq $title } | Select-Object -First 1
     if ($existing) {
         if (-not $Replace) { throw "Der Kurs «$title» existiert bereits (ID $($existing.Id)). Mit -Replace neu anlegen oder mit -Remove entfernen." }
@@ -132,6 +165,7 @@ try {
     # --- Kurs ----------------------------------------------------------------
     $courseValues = @{}
     foreach ($p in $content.course.PSObject.Properties) { $courseValues[$p.Name] = $p.Value }
+    if ($imageUrl) { $courseValues['LmsBildUrl'] = $imageUrl }
     if ($GroupIds.Count -gt 0) { $courseValues['LmsPflichtGruppen'] = ($GroupIds -join ',') }
     $courseId = 0
     if ($PSCmdlet.ShouldProcess($title, 'Kurs anlegen')) {

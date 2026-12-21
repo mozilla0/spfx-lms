@@ -1,5 +1,6 @@
 {
   "$comment": "Demo-Kurs für das Lernportal. Import mit provisioning/Import-DemoContent.ps1. Korrekte Antworten 1-basiert.",
+  "image": "images/security-awareness-m365.png",
   "course": {
     "Title": "Security Awareness für Microsoft 365",
     "LmsBeschreibung": "Phishing in Outlook und Teams erkennen, Konten mit MFA schützen und Dateien sicher teilen. Mit kurzem Video, Kontrollfragen und Abschlussprüfung.",
