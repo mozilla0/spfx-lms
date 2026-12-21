@@ -18,6 +18,7 @@ export default function StartView(): React.ReactElement {
   const { userDisplayName, dashboard, allCourses, navigate } = useApp();
   const firstName = userDisplayName.split(' ')[0];
 
+  const mandatoryRef = React.useRef<HTMLElement>(null);
   const statusOf = (courseId: number): ICourseStatus | undefined =>
     dashboard.courses.find(c => c.courseId === courseId);
 
@@ -36,6 +37,17 @@ export default function StartView(): React.ReactElement {
   const currentCourse = current ? allCourses.find(c => c.id === current.courseId) : undefined;
   const nextDue = open.find(o => o.assignment.dueDate)?.assignment.dueDate;
 
+  // Kacheln: bei genau einem Kurs direkt dorthin, bei mehreren zur Liste, sonst in den Katalog
+  const openMandatory = (): void => {
+    if (open.length === 1) navigate({ view: 'course', courseId: open[0].assignment.courseId });
+    else if (open.length > 1) mandatoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else navigate({ view: 'catalog' });
+  };
+  const openInProgress = (): void => {
+    if (inProgress.length === 1) navigate({ view: 'course', courseId: inProgress[0].courseId });
+    else navigate({ view: 'catalog' });
+  };
+
   const suggestions = allCourses.filter(c => !statusOf(c.id) || statusOf(c.id)?.status === 'not_started').slice(0, 6);
 
   return (
@@ -49,9 +61,15 @@ export default function StartView(): React.ReactElement {
               : strings.NoMandatoryOpen}
           </p>
           <div className={styles.stats}>
-            <div className={styles.stat}><strong>{open.length}</strong>{strings.StatMandatoryOpen}</div>
-            <div className={styles.stat}><strong>{inProgress.length}</strong>{strings.StatInProgress}</div>
-            <div className={styles.stat}><strong>{certificates}</strong>{strings.StatCertificates}</div>
+            <button type="button" className={`${styles.stat} ${styles.statLink}`} onClick={openMandatory}>
+              <strong>{open.length}</strong>{strings.StatMandatoryOpen}
+            </button>
+            <button type="button" className={`${styles.stat} ${styles.statLink}`} onClick={openInProgress}>
+              <strong>{inProgress.length}</strong>{strings.StatInProgress}
+            </button>
+            <button type="button" className={`${styles.stat} ${styles.statLink}`} onClick={() => navigate({ view: 'certificates' })}>
+              <strong>{certificates}</strong>{strings.StatCertificates}
+            </button>
           </div>
         </div>
 
@@ -77,7 +95,7 @@ export default function StartView(): React.ReactElement {
       </div>
 
       {mandatory.length > 0 && (
-        <section className={styles.card}>
+        <section className={styles.card} ref={mandatoryRef}>
           <h2 className={styles.h2}>{strings.NavMandatory}</h2>
           <div className={styles.list}>
             {mandatory.map(m => m.course && (

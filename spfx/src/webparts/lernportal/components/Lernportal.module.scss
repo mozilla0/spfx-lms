@@ -103,6 +103,22 @@
   gap: 12px;
 }
 
+// Kacheln auf der Startseite sind Buttons
+.statLink {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--lms-primary, #0f6cbd);
+    transform: translateY(-1px);
+    outline: none;
+  }
+}
+
 .stat {
   background: var(--lms-card, #fff);
   border: 1px solid var(--lms-border, #edebe9);
