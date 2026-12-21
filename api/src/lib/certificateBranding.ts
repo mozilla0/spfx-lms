@@ -4,7 +4,8 @@ import { config } from './config.js';
 /**
  * Gestaltung des Zertifikats – ohne Deployment änderbar:
  * - Dateien in der Bibliothek «Lernmedien», Ordner «Zertifikat» (über LMS_CERT_FOLDER änderbar):
- *   logo.png / logo.jpg       → Firmenlogo oben in der Mitte
+ *   logo.png / logo.jpg       → Firmenlogo oben (links, Mitte oder rechts)
+ *   dekor.png / dekor.jpg     → Eckbild, z. B. Bergsilhouette (Ecke und Breite einstellbar)
  *   hintergrund.png / .jpg    → ganzseitiger Hintergrund (A4 quer, z. B. 3508 × 2480 px)
  * - einstellungen.json im selben Ordner (vom Webpart unter Verwaltung › Zertifikat geschrieben),
  *   Felder accent, text, issuer, border – hat Vorrang vor den App Settings
@@ -15,9 +16,18 @@ import { config } from './config.js';
  *   LMS_CERT_BORDER  false = keinen Rahmen zeichnen (Standard: Rahmen nur ohne Hintergrund)
  * Die Dateien werden 10 Minuten zwischengespeichert.
  */
+export type LogoPosition = 'left' | 'center' | 'right';
+export type DecorPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+
 export interface ICertificateBranding {
   logo?: IImage;
   background?: IImage;
+  /** Eckbild, z. B. eine Bergsilhouette (dekor.png|jpg) */
+  decor?: IImage;
+  logoPosition?: LogoPosition;
+  decorPosition?: DecorPosition;
+  /** Breite des Eckbilds in Prozent der Seitenbreite (10–60) */
+  decorWidth?: number;
   accent: [number, number, number];
   text: [number, number, number];
   issuer?: string;
@@ -38,11 +48,15 @@ export interface IBrandingSettings {
   text?: string;
   issuer?: string;
   border?: 'auto' | 'true' | 'false';
+  logoPosition?: LogoPosition;
+  decorPosition?: DecorPosition;
+  decorWidth?: number;
 }
 
 interface ILoaded {
   logo?: IImage;
   background?: IImage;
+  decor?: IImage;
   settings: IBrandingSettings;
 }
 
@@ -101,8 +115,8 @@ async function loadFiles(): Promise<ILoaded> {
       return {};
     }
   };
-  const [logo, background, settings] = await Promise.all([pick('logo'), pick('hintergrund'), readSettings()]);
-  return { logo, background, settings };
+  const [logo, background, decor, settings] = await Promise.all([pick('logo'), pick('hintergrund'), pick('dekor'), readSettings()]);
+  return { logo, background, decor, settings };
 }
 
 export async function getCertificateBranding(): Promise<ICertificateBranding> {
@@ -123,9 +137,16 @@ export async function getCertificateBranding(): Promise<ICertificateBranding> {
 export function resolveBranding(loaded: ILoaded, env: Record<string, string | undefined>): ICertificateBranding {
   const s = loaded.settings;
   const borderSetting = (s.border && s.border !== 'auto' ? s.border : (s.border === 'auto' ? '' : env.LMS_CERT_BORDER ?? '')).toLowerCase();
+  const logoPositions: LogoPosition[] = ['left', 'center', 'right'];
+  const decorPositions: DecorPosition[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+  const width = Number(s.decorWidth);
   return {
     logo: loaded.logo,
     background: loaded.background,
+    decor: loaded.decor,
+    logoPosition: logoPositions.includes(s.logoPosition as LogoPosition) ? s.logoPosition : 'center',
+    decorPosition: decorPositions.includes(s.decorPosition as DecorPosition) ? s.decorPosition : 'bottom-right',
+    decorWidth: Number.isFinite(width) && width > 0 ? Math.min(60, Math.max(10, width)) : 35,
     accent: parseHex(s.accent || env.LMS_CERT_ACCENT, [0.06, 0.42, 0.74]),
     text: parseHex(s.text || env.LMS_CERT_TEXT, [0.2, 0.19, 0.19]),
     issuer: (s.issuer ?? env.LMS_CERT_ISSUER ?? '').trim() || undefined,

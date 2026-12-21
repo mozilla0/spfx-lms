@@ -173,7 +173,7 @@ define([], function () {
     "CertIntro": "Logo, Hintergrund, Farben und Aussteller des Zertifikats. Gespeichert in der Bibliothek «Lernmedien», Ordner «Zertifikat»; die LMS-API übernimmt Änderungen nach spätestens 10 Minuten, die Vorschau sofort.",
     "CertLibraryMissing": "Die Bibliothek «Lernmedien» gibt es noch nicht. Sie wird beim ersten Speichern angelegt.",
     "CertLogo": "Logo",
-    "CertLogoHint": "Oben in der Mitte, max. 200 × 64 pt. PNG mit transparentem Hintergrund, z. B. 600 × 200 px.",
+    "CertLogoHint": "Oben links, in der Mitte oder rechts, max. 200 × 64 pt. PNG mit transparentem Hintergrund, z. B. 600 × 200 px.",
     "CertBackground": "Hintergrund",
     "CertBackgroundHint": "Ganze Seite A4 quer, z. B. 3508 × 2480 px. Unteren Rand ruhig halten (Prüfnummer, Aussteller).",
     "CertNone": "Keine Datei",
@@ -193,6 +193,19 @@ define([], function () {
     "CertSave": "Speichern",
     "CertSaved": "Gespeichert.",
     "CertPreviewHint": "Die Vorschau nutzt die gespeicherten Einstellungen – zuerst speichern, dann Vorschau öffnen.",
+    "CertDecor": "Eckbild",
+    "CertDecorHint": "Zum Beispiel eine Bergsilhouette. PNG mit transparentem Hintergrund; Ecke und Breite stellst du unten ein.",
+    "CertLayout": "Anordnung",
+    "CertLogoPosition": "Logo oben",
+    "CertDecorPosition": "Eckbild in der Ecke",
+    "CertDecorWidth": "Breite des Eckbilds",
+    "CertPosLeft": "Links",
+    "CertPosCenter": "Mitte",
+    "CertPosRight": "Rechts",
+    "CertPosBottomRight": "Unten rechts",
+    "CertPosBottomLeft": "Unten links",
+    "CertPosTopRight": "Oben rechts",
+    "CertPosTopLeft": "Oben links",
     "AdminNoAccess": "Für diese Ansicht brauchst du die Rolle LMS-Admin."
   };
 });

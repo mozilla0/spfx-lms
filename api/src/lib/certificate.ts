@@ -53,6 +53,22 @@ export async function createCertificatePdf(d: ICertificateData, branding?: ICert
     }
   }
 
+  // Eckbild (z. B. Bergsilhouette) in der gewählten Ecke, Breite in Prozent der Seite
+  let decorCorner: string | undefined;
+  if (branding?.decor) {
+    const decor = await embed(branding.decor);
+    if (decor) {
+      const w = width * ((branding.decorWidth ?? 35) / 100);
+      const h = decor.height * (w / decor.width);
+      const pos = branding.decorPosition ?? 'bottom-right';
+      const margin = 28;
+      const x = pos.endsWith('right') ? width - margin - w : margin;
+      const y = pos.startsWith('bottom') ? margin : height - margin - h;
+      page.drawImage(decor, { x, y, width: w, height: h });
+      decorCorner = pos;
+    }
+  }
+
   if (branding?.border ?? true) {
     page.drawRectangle({ x: 24, y: 24, width: width - 48, height: height - 48, borderColor: primary, borderWidth: 2 });
   }
@@ -70,7 +86,9 @@ export async function createCertificatePdf(d: ICertificateData, branding?: ICert
       const scale = Math.min(200 / logo.width, 64 / logo.height);
       const w = logo.width * scale;
       const h = logo.height * scale;
-      page.drawImage(logo, { x: (width - w) / 2, y: height - 60 - h, width: w, height: h });
+      const pos = branding.logoPosition ?? 'center';
+      const x = pos === 'left' ? 60 : pos === 'right' ? width - 60 - w : (width - w) / 2;
+      page.drawImage(logo, { x, y: height - 60 - h, width: w, height: h });
       offset = 40;
     }
   }
@@ -85,10 +103,22 @@ export async function createCertificatePdf(d: ICertificateData, branding?: ICert
     .filter(Boolean).join('  ·  ');
   if (meta) center(meta, height - 395 - offset, 12);
 
-  page.drawText(`Prüfnummer ${certificateNumber(d)}`, { x: 60, y: 60, size: 10, font: regular, color: text });
+  // Fusszeile: Prüfnummer links, Verantwortlich/Aussteller rechts – weicht einem Eckbild unten aus
+  const number = `Prüfnummer ${certificateNumber(d)}`;
   const right = [d.responsible ? `Verantwortlich: ${d.responsible}` : '', branding?.issuer ?? ''].filter(Boolean).join('  ·  ');
-  if (right) {
-    page.drawText(right, { x: width - 60 - regular.widthOfTextAtSize(right, 10), y: 60, size: 10, font: regular, color: text });
+  const at = (s: string, side: 'left' | 'right', y: number): void => {
+    const x = side === 'left' ? 60 : width - 60 - regular.widthOfTextAtSize(s, 10);
+    page.drawText(s, { x, y, size: 10, font: regular, color: text });
+  };
+  if (decorCorner === 'bottom-right') {
+    at(number, 'left', 60);
+    if (right) at(right, 'left', 76);
+  } else if (decorCorner === 'bottom-left') {
+    at(number, 'right', 60);
+    if (right) at(right, 'right', 76);
+  } else {
+    at(number, 'left', 60);
+    if (right) at(right, 'right', 60);
   }
   return pdf.save();
 }

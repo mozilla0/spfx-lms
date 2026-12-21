@@ -85,3 +85,19 @@ test('Einstellungen aus dem Webpart haben Vorrang vor App Settings', () => {
   assert.equal(fallback.border, true);
   assert.equal(resolveBranding({ settings: { issuer: '' } }, env).issuer, undefined, 'leerer Aussteller im Webpart überschreibt');
 });
+
+test('Logo links und Eckbild unten rechts', async () => {
+  const bytes = await createCertificatePdf(data, {
+    logo: { bytes: png(120, 40), type: 'png' }, decor: { bytes: png(300, 100), type: 'png' },
+    logoPosition: 'left', decorPosition: 'bottom-right', decorWidth: 40,
+    accent: [0, 0, 0], text: [0, 0, 0], issuer: 'Beispiel AG', border: false
+  });
+  assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
+});
+
+test('Positionen werden auf gültige Werte begrenzt', () => {
+  const r = resolveBranding({ settings: { logoPosition: 'quer' as never, decorPosition: 'mitte' as never, decorWidth: 99 } }, {});
+  assert.equal(r.logoPosition, 'center');
+  assert.equal(r.decorPosition, 'bottom-right');
+  assert.equal(r.decorWidth, 60);
+});

@@ -203,6 +203,19 @@ declare interface ILernportalWebPartStrings {
   CertSave: string;
   CertSaved: string;
   CertPreviewHint: string;
+  CertDecor: string;
+  CertDecorHint: string;
+  CertLayout: string;
+  CertLogoPosition: string;
+  CertDecorPosition: string;
+  CertDecorWidth: string;
+  CertPosLeft: string;
+  CertPosCenter: string;
+  CertPosRight: string;
+  CertPosBottomRight: string;
+  CertPosBottomLeft: string;
+  CertPosTopRight: string;
+  CertPosTopLeft: string;
   AdminNoAccess: string;
 }
 

@@ -151,7 +151,8 @@ Die Funktion braucht die Graph-Berechtigung `User.Read.All` der Managed Identity
 
 ## Zertifikat gestalten
 
-Am einfachsten direkt im Lernportal unter **Verwaltung › Zertifikat**: Logo und Hintergrund hochladen,
+Am einfachsten direkt im Lernportal unter **Verwaltung › Zertifikat**: Logo, Eckbild (z. B. Bergsilhouette)
+und Hintergrund hochladen, Logo links/Mitte/rechts und Eckbild in eine Ecke setzen (Breite 10–60 %),
 Akzent- und Textfarbe, Aussteller und Rahmen einstellen, speichern und die Vorschau öffnen. Das Webpart
 schreibt die Bilder und eine `einstellungen.json` in «Lernmedien/Zertifikat» (mit den Rechten der
 angemeldeten Person, also Bearbeitungsrechte nötig). Die Einstellungen dort haben Vorrang vor den App
@@ -166,6 +167,7 @@ Datei in der Bibliothek **Lernmedien** im Ordner **Zertifikat** und lässt sich 
 |---|---|
 | `logo.png` oder `logo.jpg` | Logo oben in der Mitte, max. 200 × 64 pt (z. B. 600 × 200 px, transparent) |
 | `hintergrund.png` oder `hintergrund.jpg` | seitenfüllender Hintergrund, z. B. 3508 × 2480 px; den unteren Rand ruhig halten |
+| `dekor.png` oder `dekor.jpg` | Eckbild, z. B. Bergsilhouette; Ecke und Breite in `einstellungen.json` bzw. im Webpart |
 
 Farben und Aussteller sind App Settings der Function App:
 

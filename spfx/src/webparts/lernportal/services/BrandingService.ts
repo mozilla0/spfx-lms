@@ -10,12 +10,21 @@ export interface ICertificateSettings {
   issuer?: string;
   /** Rahmen: auto = nur ohne Hintergrund */
   border?: 'auto' | 'true' | 'false';
+  /** Position des Logos oben */
+  logoPosition?: 'left' | 'center' | 'right';
+  /** Ecke des Eckbilds (dekor) */
+  decorPosition?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+  /** Breite des Eckbilds in Prozent der Seitenbreite */
+  decorWidth?: number;
 }
+
+export type BrandingImage = 'logo' | 'hintergrund' | 'dekor';
 
 export interface IBrandingState {
   settings: ICertificateSettings;
   logoUrl?: string;
   backgroundUrl?: string;
+  decorUrl?: string;
   /** Bibliothek «Lernmedien» fehlt (wird beim ersten Speichern angelegt) */
   libraryMissing: boolean;
 }
@@ -79,7 +88,7 @@ export class BrandingService {
         }
       }
     }
-    return { settings, logoUrl: url(find('logo')), backgroundUrl: url(find('hintergrund')), libraryMissing: false };
+    return { settings, logoUrl: url(find('logo')), backgroundUrl: url(find('hintergrund')), decorUrl: url(find('dekor')), libraryMissing: false };
   }
 
   /** Bibliothek und Ordner anlegen, falls sie fehlen. */
@@ -116,8 +125,8 @@ export class BrandingService {
     await this._check(res, `«${name}» konnte nicht gespeichert werden`);
   }
 
-  /** Datei «logo» bzw. «hintergrund» in allen Endungen in den Papierkorb verschieben. */
-  public async remove(base: 'logo' | 'hintergrund'): Promise<void> {
+  /** Datei «logo», «hintergrund» bzw. «dekor» in allen Endungen in den Papierkorb verschieben. */
+  public async remove(base: BrandingImage): Promise<void> {
     for (const ext of ['png', 'jpg', 'jpeg']) {
       const path = `${this._folderPath}/${base}.${ext}`;
       await this._http.post(
@@ -128,8 +137,8 @@ export class BrandingService {
     }
   }
 
-  /** Logo oder Hintergrund ersetzen (PNG oder JPG). */
-  public async uploadImage(base: 'logo' | 'hintergrund', file: File): Promise<void> {
+  /** Logo, Hintergrund oder Eckbild ersetzen (PNG oder JPG). */
+  public async uploadImage(base: BrandingImage, file: File): Promise<void> {
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
     const png = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
     const jpg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
