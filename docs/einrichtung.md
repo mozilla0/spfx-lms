@@ -2,6 +2,21 @@
 
 ## 1. App-Registrierung für die API
 
+**Per Script (empfohlen):** legt alles unten Beschriebene an, inklusive Logo, und kann der Managed
+Identity gleich die Graph-Berechtigungen geben.
+
+```powershell
+./provisioning/New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -WhatIf
+./provisioning/New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com `
+    -AdminGroupId <Gruppe für LMS-Admins> -FunctionPrincipalId <Principal-ID der Function App>
+```
+
+Benötigt die Module `Microsoft.Graph.Authentication` und `Microsoft.Graph.Applications` sowie eine
+Rolle wie «Anwendungsadministrator» (für `-FunctionPrincipalId` «Administrator für privilegierte Rollen»).
+
+**Von Hand:**
+
+
 1. Entra ID › App-Registrierungen › Neu: Anzeigename genau **lms-api** (einzelner Tenant). Das Webpart fordert die Berechtigung über diesen Namen an (`webApiPermissionRequests` in `spfx/config/package-solution.json`); stimmt er nicht, meldet das Admin Center «Die angeforderte Berechtigung ist ungültig».
 2. «Eine API verfügbar machen»: App-ID-URI `api://lms-api` setzen, Scope `user_impersonation` anlegen
    (Admins und Benutzer dürfen zustimmen).
