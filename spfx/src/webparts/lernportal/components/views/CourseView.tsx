@@ -43,15 +43,17 @@ export default function CourseView(props: { courseId: number }): React.ReactElem
               {course.passPercent > 0 && <span>{strings.PassMark} {course.passPercent} {strings.Percent}</span>}
             </div>
           </div>
-          <div className={`${styles.card} ${styles.side}`} style={{ color: 'var(--lms-text, #323130)', gap: 12 }}>
+          <div className={`${styles.card} ${styles.side} ${styles.heroSide}`} style={{ color: 'var(--lms-text, #323130)', gap: 12 }}>
             <strong>{strings.YourProgress}</strong>
             <ProgressBar percent={pct} />
             <StatusBadge status={status} dueDate={status === 'completed' ? undefined : assignment?.dueDate} />
             {next && (
-              <PrimaryButton
-                text={pct > 0 ? `${strings.Continue}: ${next.title}` : strings.StartCourse}
-                onClick={() => navigate({ view: 'player', courseId: course.id, lessonId: next.id })}
-              />
+              <div className={status === 'completed' ? undefined : styles.pulse}>
+                <PrimaryButton
+                  text={pct > 0 ? `${strings.Continue}: ${next.title}` : strings.StartCourse}
+                  onClick={() => navigate({ view: 'player', courseId: course.id, lessonId: next.id })}
+                />
+              </div>
             )}
           </div>
         </div>

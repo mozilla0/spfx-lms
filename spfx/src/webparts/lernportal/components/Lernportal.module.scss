@@ -267,6 +267,36 @@
   }
 }
 
+// Fortschrittskarte im Kurskopf: deckend und mit Schatten, damit sie sich vom Kursbild abhebt
+.heroSide {
+  background: var(--lms-bg, #fff) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+}
+
+// Hauptaktion: pulsierender Rahmen in der Akzentfarbe (bei reduzierter Bewegung statisch)
+.pulse {
+  position: relative;
+  border-radius: 4px;
+  animation: lmsPulse 2.2s ease-out infinite;
+
+  :global(.ms-Button) {
+    width: 100%;
+  }
+}
+
+@keyframes lmsPulse {
+  0% { box-shadow: 0 0 0 0 var(--lms-primary, #0f6cbd); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--lms-primary, #0f6cbd);
+  }
+}
+
 .heroImage {
   background-color: #14181d;
   background-size: cover;
