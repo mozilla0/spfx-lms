@@ -2,7 +2,7 @@
 
 ## 1. App-Registrierung für die API
 
-1. Entra ID › App-Registrierungen › Neu: **LMS-API** (einzelner Tenant).
+1. Entra ID › App-Registrierungen › Neu: Anzeigename genau **lms-api** (einzelner Tenant). Das Webpart fordert die Berechtigung über diesen Namen an (`webApiPermissionRequests` in `spfx/config/package-solution.json`); stimmt er nicht, meldet das Admin Center «Die angeforderte Berechtigung ist ungültig».
 2. «Eine API verfügbar machen»: App-ID-URI `api://lms-api` setzen, Scope `user_impersonation` anlegen
    (Admins und Benutzer dürfen zustimmen).
 3. App-Rolle `LMS.Admin` anlegen (zulässige Mitgliedstypen: Benutzer/Gruppen) und unter
@@ -55,7 +55,7 @@ cd spfx && npm ci && npm run build
    (`Add-PnPApp -Path ./spfx-lms.sppkg -Scope Tenant -Publish -Overwrite`).
 2. API-Zugriff genehmigen: SharePoint Admin Center › Erweitert › API-Zugriff › «lms-api / user_impersonation»
    (oder `Approve-PnPTenantServicePrincipalPermissionRequest`).
-3. Webpart «Lernportal» auf einer Seite einfügen (am besten eine Seite mit Layout «Ganze Seite»)
+3. Webpart «Lernwerk» auf einer Seite einfügen (am besten eine Seite mit Layout «Ganze Seite»)
    und im Eigenschaftenbereich eintragen:
    - API-Adresse: `https://<function-app>.azurewebsites.net/api`
    - App-ID-URI: `api://lms-api`

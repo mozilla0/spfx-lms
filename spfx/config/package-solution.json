@@ -1,9 +1,9 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
   "solution": {
-    "name": "spfx-lms-client-side-solution",
+    "name": "Lernwerk",
     "id": "75c92b7d-74bb-4712-a487-ca4fe92b3e80",
-    "version": "1.1.0.0",
+    "version": "1.1.1.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -15,19 +15,18 @@
     },
     "metadata": {
       "shortDescription": {
-        "default": "Lernportal (LMS) für SharePoint Online"
+        "default": "Lernwerk – Lernportal für SharePoint Online"
       },
       "longDescription": {
-        "default": "Lernportal mit Kursen, Pflichtschulungen, Quiz, Zertifikaten, Microsoft 365 Learning Pathways und SCORM über eine eigene Azure-Functions-API."
+        "default": "Lernwerk: Kurse, Pflichtschulungen mit Fristen, Quiz mit Fragepools, Zertifikate mit Kursversion, Audit-Log, Microsoft 365 Learning Pathways und SCORM – direkt in SharePoint Online."
       },
       "screenshotPaths": [],
-      "videoUrl": "",
-      "categories": []
+      "videoUrl": ""
     },
     "features": [
       {
-        "title": "Lernportal",
-        "description": "Aktiviert das Lernportal-Webpart.",
+        "title": "Lernwerk",
+        "description": "Aktiviert das Webpart «Lernwerk».",
         "id": "70986384-3ea7-458d-a571-0987fd5b0af8",
         "version": "1.0.0.0"
       }

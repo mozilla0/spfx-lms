@@ -1,4 +1,4 @@
-# spfx-lms – Lernportal für SharePoint Online
+# Lernwerk – Lernportal für SharePoint Online (spfx-lms)
 
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
 
