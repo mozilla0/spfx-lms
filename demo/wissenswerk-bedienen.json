@@ -1,0 +1,188 @@
+{
+  "$comment": "Demo-Kurs: Bedienung der Wissensdatenbank Wissenswerk. Import mit provisioning/Import-DemoContent.ps1. Korrekte Antworten 1-basiert.",
+  "image": "images/wissenswerk-bedienen.png",
+  "course": {
+    "Title": "So nutzt du Wissenswerk",
+    "LmsBeschreibung": "Die Wissensdatenbank in SharePoint: Seiten finden und lesen, selbst Seiten schreiben, Bilder einfügen, Versionen vergleichen und Inhalte aus Confluence übernehmen.",
+    "LmsLernziele": "Im Seitenbaum navigieren und gezielt suchen\nEine Seite anlegen und mit Markdown schreiben\nBilder und Dateien einfügen\nVersionen vergleichen und wiederherstellen",
+    "LmsKategorie": "Anleitungen",
+    "LmsDauerMin": 30,
+    "LmsPflicht": false,
+    "LmsGueltigMonate": 0,
+    "LmsBestehenProzent": 70,
+    "LmsVerantwortlich": "Team Wissensmanagement",
+    "LmsVersion": "2027.1",
+    "LmsVersionErzwingen": false,
+    "LmsAktiv": true
+  },
+  "modules": [
+    {
+      "Title": "Lesen und finden",
+      "lessons": [
+        {
+          "key": "demo:ww-aufbau",
+          "Title": "Aufbau der Wissensdatenbank",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Wissenswerk zeigt Markdown-Dateien aus einer normalen SharePoint-Dokumentbibliothek als Wissensdatenbank an. Es gelten die Berechtigungen der Bibliothek – wer lesen darf, sieht die Seiten; wer bearbeiten darf, kann schreiben.</p><h3>Seiten und Bereiche</h3><ul><li>Jede <code>.md</code>-Datei ist eine <strong>Seite</strong>.</li><li>Jeder Ordner ist ein <strong>Bereich</strong>. Die Datei <code>index.md</code> im Ordner ist die Startseite dieses Bereichs, alle anderen Dateien sind Unterseiten.</li><li>Ordner und Dateien, die mit <code>_</code> beginnen (z. B. <code>_assets</code> für Bilder), erscheinen nicht im Baum.</li></ul><h3>Der Seitenbaum</h3><p>Links siehst du alle Bereiche und Seiten. Mit dem Pfeil klappst du Bereiche auf, mit <em>Seiten filtern</em> grenzt du den Baum auf passende Titel ein. Darunter steht, wie viele Seiten die Bibliothek enthält.</p>"
+        },
+        {
+          "key": "demo:ww-suche",
+          "Title": "Suchen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Die <strong>Lupe</strong> oben rechts durchsucht den Inhalt aller Seiten über die SharePoint-Suche. Treffer werden mit hervorgehobenen Stellen angezeigt.</p><ul><li>Gesucht wird nur in der Bibliothek der Wissensdatenbank und nur in Markdown-Seiten.</li><li>Neue Seiten sind erst nach einigen Minuten im Suchindex. Bis dahin findet Wissenswerk sie über Titel und Pfad.</li><li>Für das schnelle Springen zu einer bekannten Seite ist <em>Seiten filtern</em> im Baum oft schneller.</li></ul>"
+        },
+        {
+          "key": "demo:ww-lesen",
+          "Title": "Eine Seite lesen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Eine Seite besteht aus mehr als nur dem Text:</p><ul><li><strong>Kopfzeile:</strong> Titel, letzte Änderung mit Autor, Lesezeit und der Link zum <em>Versionsverlauf</em>.</li><li><strong>Auf dieser Seite:</strong> das Inhaltsverzeichnis rechts – ein Klick springt zum Abschnitt.</li><li><strong>Eigenschaften:</strong> z. B. Besitzer, Tags oder ein Prüfdatum. Sie stammen aus dem Kopfbereich der Datei (Frontmatter).</li><li><strong>Unterseiten:</strong> unten als Kacheln, wenn die Seite ein Bereich ist.</li><li><strong>Fusszeile:</strong> Dateiname, <em>Markdown anzeigen</em>, <em>Versionsverlauf</em> und <em>In der Bibliothek öffnen</em>.</li></ul><p>Hinweisboxen wie <em>Tipp</em> oder <em>Warnung</em> heben Wichtiges hervor. Defekte Links sind markiert, damit sie auffallen.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Schreiben",
+      "lessons": [
+        {
+          "key": "demo:ww-bearbeiten",
+          "Title": "Seiten anlegen und bearbeiten",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 4,
+          "LmsInhalt": "<p>Mit Bearbeitungsrecht siehst du oben die Schaltflächen <strong>Bearbeiten</strong> und <strong>+ Neue Seite</strong>.</p><h3>Neue Seite</h3><p>Wähle Titel und Ablageort. Wissenswerk legt die Datei an und öffnet den Editor. Soll die Seite Unterseiten bekommen, lege sie als Bereich an – dann entsteht ein Ordner mit <code>index.md</code>.</p><h3>Der Editor</h3><ul><li>Links schreibst du Markdown, rechts siehst du die <strong>Live-Vorschau</strong>.</li><li>Die Werkzeugleiste fügt Formatierungen, Links, Tabellen und Bilder ein – du musst die Syntax nicht auswendig kennen.</li><li><strong>Speichern</strong> oder <kbd>Ctrl</kbd>+<kbd>S</kbd>. Im Feld daneben kannst du eine kurze <strong>Änderungsnotiz</strong> eintragen.</li></ul><h3>Gleichzeitig bearbeitet?</h3><p>Hat jemand die Seite gespeichert, während du sie offen hattest, überschreibt Wissenswerk nichts stillschweigend. Du bekommst einen Hinweis und entscheidest, wie du weitermachst.</p>"
+        },
+        {
+          "key": "demo:ww-markdown",
+          "Title": "Markdown in Kürze",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 5,
+          "LmsInhalt": "<p>Markdown ist reiner Text mit wenigen Zeichen für die Formatierung:</p><table><thead><tr><th>Du schreibst</th><th>Ergebnis</th></tr></thead><tbody><tr><td><code>## Titel</code></td><td>Zwischentitel (mehr <code>#</code> = tiefere Ebene)</td></tr><tr><td><code>**fett**</code> und <code>*kursiv*</code></td><td><strong>fett</strong> und <em>kursiv</em></td></tr><tr><td><code>- Punkt</code> bzw. <code>1. Schritt</code></td><td>Aufzählung bzw. nummerierte Liste</td></tr><tr><td><code>[Text](https://…)</code></td><td>Link</td></tr><tr><td><code>[[Seitentitel]]</code></td><td>Link auf eine andere Seite der Wissensdatenbank</td></tr><tr><td><code>&gt; [!TIP]</code></td><td>Hinweisbox (auch NOTE, IMPORTANT, WARNING, CAUTION)</td></tr><tr><td>drei Backticks <code>```powershell</code></td><td>Codeblock mit Syntax-Hervorhebung</td></tr></tbody></table><h3>Eigenschaften (Frontmatter)</h3><p>Ganz oben in der Datei, zwischen zwei Zeilen mit <code>---</code>, stehen die Eigenschaften der Seite, z. B. <code>title</code>, <code>tags</code>, <code>owner</code> und <code>reviewBy</code>. Alle Felder sind freiwillig.</p>"
+        },
+        {
+          "key": "demo:ww-bilder",
+          "Title": "Bilder und Dateien einfügen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Bilder und Dateien fügst du im Editor auf drei Arten ein – wie bei GitHub:</p><ol><li><strong>Ziehen:</strong> Datei in das Textfeld ziehen und an der gewünschten Stelle loslassen.</li><li><strong>Einfügen:</strong> z. B. einen Screenshot mit <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li><li><strong>Auswählen:</strong> über das Bild-Symbol in der Werkzeugleiste.</li></ol><p>Während des Hochladens steht ein Platzhalter im Text, danach der fertige Link. Bilder werden angezeigt, andere Dateien (PDF, Word …) erscheinen als Link. Pro Datei sind maximal 25 MB möglich; gespeichert werden kann erst, wenn alle Uploads fertig sind.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Versionen und Import",
+      "lessons": [
+        {
+          "key": "demo:ww-versionen",
+          "Title": "Versionsverlauf und Wiederherstellen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Jedes Speichern erzeugt eine neue Version. Den <strong>Versionsverlauf</strong> öffnest du unter dem Seitentitel oder in der Fusszeile.</p><ul><li>Die Liste zeigt Datum, Autor und Änderungsnotiz jeder Version.</li><li>Zum <strong>Vergleichen</strong> wählst du zwei Versionen. Es gibt drei Ansichten: <em>Nebeneinander</em>, <em>Zeilen</em> mit + und − sowie <em>Formatiert</em> mit grün und rot markierten Absätzen. Geänderte Eigenschaften erscheinen separat.</li><li>Mit Bearbeitungsrecht kannst du eine ältere Version <strong>wiederherstellen</strong>. Dabei entsteht eine neue Version mit dem alten Inhalt – es geht nichts verloren.</li></ul><p>Gute Änderungsnotizen (z. B. «Schritt 3 für neue Admin-Oberfläche angepasst») machen den Verlauf für alle nützlich.</p>"
+        },
+        {
+          "key": "demo:ww-confluence",
+          "Title": "Inhalte aus Confluence übernehmen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Bestehende Confluence-Bereiche lassen sich direkt im Webpart übernehmen:</p><ol><li>In Confluence: <em>Space-Einstellungen › Space exportieren › HTML</em>.</li><li>In Wissenswerk <strong>Confluence-Import</strong> wählen, die ZIP-Datei und den Zielordner angeben und <em>Analysieren</em>.</li><li>Die Vorschau zeigt die künftigen Pfade und allfällige Warnungen. Passt alles, importierst du.</li></ol><p>Übernommen werden Seitenbaum, Überschriften, Tabellen, Code, Info- und Warnboxen, Bilder, Anhänge und interne Links. Makros, die Wissenswerk nicht kennt, bleiben als Hinweisbox mit dem Originalinhalt erhalten und erscheinen in der Vorschau als Warnung.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Abschluss",
+      "lessons": [
+        {
+          "key": "demo:ww-quiz",
+          "Title": "Kurzes Quiz",
+          "LmsTyp": "Quiz",
+          "LmsDauerMin": 5,
+          "LmsAnzahlFragen": 5,
+          "LmsMaxVersuche": 3,
+          "LmsMischen": true,
+          "LmsInhalt": "<p>Fünf Fragen zu Wissenswerk. Bestanden ab 70 %, du hast drei Versuche.</p>",
+          "questions": [
+            {
+              "Title": "Was ist in Wissenswerk ein Bereich mit Unterseiten?",
+              "answers": [
+                "Ein Ordner mit einer Datei index.md",
+                "Eine SharePoint-Liste",
+                "Eine Seite mit dem Tag «Bereich»"
+              ],
+              "correct": "1",
+              "pool": "Aufbau"
+            },
+            {
+              "Title": "Warum erscheint der Ordner «_assets» nicht im Seitenbaum?",
+              "answers": [
+                "Er ist leer",
+                "Ordner, die mit _ beginnen, werden ausgeblendet",
+                "Nur Besitzer sehen ihn"
+              ],
+              "correct": "2",
+              "pool": "Aufbau"
+            },
+            {
+              "Title": "Du hast eben eine Seite angelegt, die Suche findet sie aber nicht im Text. Warum?",
+              "answers": [
+                "Neue Seiten sind erst nach einigen Minuten im Suchindex",
+                "Markdown-Seiten sind nie durchsuchbar",
+                "Die Seite wurde nicht gespeichert"
+              ],
+              "correct": "1",
+              "pool": "Suche"
+            },
+            {
+              "Title": "Wie verlinkst du auf eine andere Seite der Wissensdatenbank?",
+              "answers": [
+                "Mit [[Seitentitel]] oder einem relativen Link auf die .md-Datei",
+                "Nur über die vollständige SharePoint-Adresse",
+                "Gar nicht, Links sind nur nach aussen möglich"
+              ],
+              "correct": "1",
+              "pool": "Schreiben"
+            },
+            {
+              "Title": "Welche Schreibweise erzeugt eine Hinweisbox?",
+              "answers": [
+                "!!! Hinweis",
+                "> [!TIP]",
+                "<hinweis>"
+              ],
+              "correct": "2",
+              "pool": "Schreiben"
+            },
+            {
+              "Title": "Wie fügst du einen Screenshot aus der Zwischenablage ein?",
+              "answers": [
+                "Im Editor mit Ctrl+V",
+                "Nur über «In der Bibliothek öffnen»",
+                "Als Anhang per E-Mail"
+              ],
+              "correct": "1",
+              "pool": "Schreiben"
+            },
+            {
+              "Title": "Was passiert beim Wiederherstellen einer älteren Version?",
+              "answers": [
+                "Alle neueren Versionen werden gelöscht",
+                "Es entsteht eine neue Version mit dem alten Inhalt",
+                "Die Seite wird gesperrt"
+              ],
+              "correct": "2",
+              "pool": "Versionen"
+            },
+            {
+              "Title": "Was macht der Confluence-Import mit Makros, die er nicht kennt?",
+              "answers": [
+                "Er bricht den Import ab",
+                "Er übernimmt sie als Hinweisbox mit Originalinhalt und meldet eine Warnung",
+                "Er löscht sie kommentarlos"
+              ],
+              "correct": "2",
+              "pool": "Import"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

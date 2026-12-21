@@ -2,13 +2,15 @@
 #Requires -Modules PnP.PowerShell
 <#
 .SYNOPSIS
-    Importiert den Demo-Kurs «Security Awareness für Microsoft 365» ins Lernportal – oder entfernt ihn wieder.
+    Importiert die Demo-Kurse ins Lernportal – oder entfernt sie wieder.
 
 .DESCRIPTION
-    Liest demo/security-awareness-m365.json und legt Kurs, Module, Lektionen und Quizfragen an.
-    Das Demo-Video wird in die Bibliothek «Lernmedien» hochgeladen und als Einbettung verlinkt.
+    Liest alle Kursdateien (*.json) neben dem Script bzw. im Repo unter demo/ und legt je Kurs
+    Module, Lektionen und Quizfragen an. Enthalten sind «Security Awareness für Microsoft 365»,
+    «So nutzt du Lernwerk» und «So nutzt du Wissenswerk». Mit -ContentPath lassen sich einzelne
+    Dateien wählen. Kursbilder und Videos landen in der Bibliothek «Lernmedien».
 
-    Der Kurs wird am Titel erkannt. Existiert er schon, bricht das Script ab; mit -Replace wird
+    Ein Kurs wird am Titel erkannt. Existiert er schon, bricht das Script ab; mit -Replace wird
     er zuerst entfernt und neu angelegt, mit -Remove nur entfernt. Fortschritt und Audit-Log
     in der LMS-API bleiben davon unberührt.
 
@@ -42,10 +44,10 @@ param(
     [Parameter(Mandatory)] [string] $ClientId,
     [Parameter(Mandatory)] [string] $Tenant,
     [string] $CertificatePath,
-    [string] $ContentPath = $(
+    [string[]] $ContentPath = $(
         # Neben dem Script (entpacktes Demo-Paket) oder im Repo unter demo/
-        $local = Join-Path $PSScriptRoot 'security-awareness-m365.json'
-        if (Test-Path $local) { $local } else { Join-Path $PSScriptRoot '..' 'demo' 'security-awareness-m365.json' }
+        $dir = if (Get-ChildItem -Path $PSScriptRoot -Filter '*.json' -File -ErrorAction SilentlyContinue) { $PSScriptRoot } else { Join-Path $PSScriptRoot '..' 'demo' }
+        @(Get-ChildItem -Path $dir -Filter '*.json' -File -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object FullName)
     ),
     [Parameter(ParameterSetName = 'Import')] [string[]] $GroupIds = @(),
     [Parameter(ParameterSetName = 'Import')] [string] $VideoUrl,
@@ -126,8 +128,7 @@ function Get-VideoEmbedUrl([string] $LocalPath) {
 }
 
 try {
-    $content = Get-Content -Path $ContentPath -Raw -Encoding utf8 | ConvertFrom-Json -Depth 20
-    $title = $content.course.Title
+    if (-not $ContentPath -or $ContentPath.Count -eq 0) { throw 'Keine Kursdateien (*.json) gefunden. Mit -ContentPath angeben.' }
 
     $params = @{ Url = $SiteUrl; ClientId = $ClientId; Tenant = $Tenant }
     if ($CertificatePath) { $params.CertificatePath = $CertificatePath } else { $params.Interactive = $true }
@@ -138,27 +139,32 @@ try {
         }
     }
 
+    foreach ($file in $ContentPath) {
+    $content = Get-Content -Path $file -Raw -Encoding utf8 | ConvertFrom-Json -Depth 20
+    $title = $content.course.Title
+    Write-Log "--- $title ($(Split-Path $file -Leaf))"
+
     if ($Remove) {
         Remove-DemoCourse $title
-        return
+        continue
     }
 
     $imageUrl = ''
-    if ($content.image) { $imageUrl = Get-ImageUrl (Join-Path (Split-Path $ContentPath -Parent) $content.image) }
+    if ($content.image) { $imageUrl = Get-ImageUrl (Join-Path (Split-Path $file -Parent) $content.image) }
 
     if ($UpdateImage) {
         $course = Get-PnPListItem -List 'Kurse' -PageSize 500 | Where-Object { $_['Title'] -eq $title } | Select-Object -First 1
-        if (-not $course) { throw "Kurs «$title» nicht gefunden. Zuerst ohne -UpdateImage importieren." }
+        if (-not $course) { Write-Log "Kurs «$title» nicht gefunden – übersprungen. Zuerst ohne -UpdateImage importieren." 'WARN'; continue }
         if ($imageUrl -and $PSCmdlet.ShouldProcess($title, 'Kursbild setzen')) {
             Invoke-WithRetry { Set-PnPListItem -List 'Kurse' -Identity $course.Id -Values @{ LmsBildUrl = $imageUrl } | Out-Null }
             Write-Log "Kursbild bei «$title» gesetzt."
         }
-        return
+        continue
     }
 
     $existing = Get-PnPListItem -List 'Kurse' -PageSize 500 | Where-Object { $_['Title'] -eq $title } | Select-Object -First 1
     if ($existing) {
-        if (-not $Replace) { throw "Der Kurs «$title» existiert bereits (ID $($existing.Id)). Mit -Replace neu anlegen oder mit -Remove entfernen." }
+        if (-not $Replace) { Write-Log "Kurs «$title» existiert bereits (ID $($existing.Id)) – übersprungen. Mit -Replace neu anlegen." 'WARN'; continue }
         Remove-DemoCourse $title
     }
 
@@ -166,7 +172,8 @@ try {
     $courseValues = @{}
     foreach ($p in $content.course.PSObject.Properties) { $courseValues[$p.Name] = $p.Value }
     if ($imageUrl) { $courseValues['LmsBildUrl'] = $imageUrl }
-    if ($GroupIds.Count -gt 0) { $courseValues['LmsPflichtGruppen'] = ($GroupIds -join ',') }
+    # Gruppen nur bei Pflichtschulungen eintragen
+    if ($GroupIds.Count -gt 0 -and $content.course.LmsPflicht) { $courseValues['LmsPflichtGruppen'] = ($GroupIds -join ',') }
     $courseId = 0
     if ($PSCmdlet.ShouldProcess($title, 'Kurs anlegen')) {
         $course = Invoke-WithRetry { Add-PnPListItem -List 'Kurse' -Values $courseValues }
@@ -176,7 +183,7 @@ try {
     }
 
     # --- Module, Lektionen, Fragen, Video -----------------------------------
-    $videoEmbed = $VideoUrl
+    $videoEmbed = if ($content.modules.lessons | Where-Object { $_.video }) { $VideoUrl } else { '' }
     $order = 0
     foreach ($m in $content.modules) {
         $order++
@@ -203,7 +210,7 @@ try {
             }
             if ($l.video) {
                 if (-not $videoEmbed) {
-                    $videoEmbed = Get-VideoEmbedUrl (Join-Path (Split-Path $ContentPath -Parent) $l.video)
+                    $videoEmbed = Get-VideoEmbedUrl (Join-Path (Split-Path $file -Parent) $l.video)
                 }
                 $values['LmsUrl'] = $videoEmbed
             }
@@ -234,8 +241,9 @@ try {
             }
         }
     }
-    Write-Log "Demo-Kurs importiert. Im Lernportal unter Kurskatalog › Sicherheit sichtbar (Cache der API: bis 5 Minuten)."
-    if ($GroupIds.Count -gt 0) { Write-Log 'Die Zuweisung an die Gruppen erfolgt beim nächsten Lauf des Timers (täglich 05:15) oder per manuellem Start von «assignmentSync».' }
+    Write-Log "Kurs «$title» importiert. Im Kurskatalog sichtbar (Cache der API: bis 5 Minuten)."
+    if ($GroupIds.Count -gt 0) { Write-Log 'Die Zuweisung an die Gruppen erfolgt beim nächsten Lauf des Timers (täglich 05:15 UTC) oder per manuellem Start von «assignmentSync».' }
+    }
 }
 catch {
     $summary.Fehler++

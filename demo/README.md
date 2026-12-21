@@ -1,4 +1,15 @@
-# Demo-Inhalt: Security Awareness für Microsoft 365
+# Demo-Inhalte
+
+| Datei | Kurs | Kategorie | Umfang |
+|---|---|---|---|
+| `security-awareness-m365.json` | Security Awareness für Microsoft 365 | Sicherheit | Pflicht, 4 Module, 9 Lektionen, Video, 2 Quiz |
+| `lernwerk-bedienen.json` | So nutzt du Lernwerk | Anleitungen | freiwillig, 4 Module, 9 Lektionen, Quiz 5 aus 8 |
+| `wissenswerk-bedienen.json` | So nutzt du Wissenswerk | Anleitungen | freiwillig, 4 Module, 9 Lektionen, Quiz 5 aus 8 |
+
+`Import-DemoContent.ps1` importiert alle Kursdateien in diesem Ordner; mit `-ContentPath` einzelne.
+Bestehende Kurse werden übersprungen (`-Replace` legt sie neu an). Kursbilder liegen unter `images/`.
+
+## Security Awareness für Microsoft 365
 
 Ein vollständiger Beispielkurs zum Testen des Lernportals. Er nutzt alle wichtigen Funktionen:
 Text-Lektionen, ein Video, ein Modul-Quiz, eine Abschlussprüfung mit Fragepools, Freischaltung nach

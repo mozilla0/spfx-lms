@@ -1,0 +1,188 @@
+{
+  "$comment": "Demo-Kurs: Bedienung des Lernportals. Import mit provisioning/Import-DemoContent.ps1. Korrekte Antworten 1-basiert.",
+  "image": "images/lernwerk-bedienen.png",
+  "course": {
+    "Title": "So nutzt du Lernwerk",
+    "LmsBeschreibung": "Ein kurzer Rundgang durch das Lernportal: Kurse finden, Lektionen bearbeiten, Quiz bestehen, Pflichtschulungen im Blick behalten und Zertifikate herunterladen.",
+    "LmsLernziele": "Startseite und Kurskatalog nutzen\nEinen Kurs Schritt für Schritt bearbeiten\nQuiz und Prüfungen verstehen\nPflichtschulungen, Fristen und Zertifikate im Blick behalten",
+    "LmsKategorie": "Anleitungen",
+    "LmsDauerMin": 20,
+    "LmsPflicht": false,
+    "LmsGueltigMonate": 0,
+    "LmsBestehenProzent": 70,
+    "LmsVerantwortlich": "Team Lernportal",
+    "LmsVersion": "2027.1",
+    "LmsVersionErzwingen": false,
+    "LmsAktiv": true
+  },
+  "modules": [
+    {
+      "Title": "Orientierung",
+      "lessons": [
+        {
+          "key": "demo:lw-start",
+          "Title": "Die Startseite",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Lernwerk ist das Lernportal in SharePoint. Du meldest dich nicht separat an – das Portal kennt dich über dein Microsoft-365-Konto.</p><h3>Was du auf der Startseite siehst</h3><ul><li><strong>Begrüssung und Pflichtschulungen:</strong> Gleich unter deinem Namen steht, ob du offene Pflichtschulungen hast und wann die nächste Frist abläuft.</li><li><strong>Drei Kacheln:</strong> <em>Pflicht offen</em>, <em>In Bearbeitung</em> und <em>Zertifikate</em> zeigen deinen Stand auf einen Blick.</li><li><strong>Weiterlernen:</strong> Hast du einen Kurs angefangen, bringt dich dieser Bereich direkt zur nächsten offenen Lektion.</li><li><strong>Kurskatalog:</strong> Eine Auswahl der Kurse; mit <em>Alle anzeigen</em> öffnest du den ganzen Katalog.</li></ul><h3>Die Navigation</h3><p>Oben wechselst du zwischen <strong>Start</strong>, <strong>Kurskatalog</strong> und <strong>Zertifikate</strong>. Vorgesetzte sehen zusätzlich <strong>Mein Team</strong>, Verantwortliche für das Portal die <strong>Verwaltung</strong>.</p>"
+        },
+        {
+          "key": "demo:lw-katalog",
+          "Title": "Kurse finden",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Im <strong>Kurskatalog</strong> findest du alle Kurse, die für dich freigegeben sind.</p><ul><li>Mit dem Suchfeld <em>Kurse durchsuchen</em> findest du Kurse über Titel und Beschreibung.</li><li>Über die Kategorien (z. B. <em>Sicherheit</em> oder <em>Anleitungen</em>) grenzt du die Liste ein, mit <em>Alle</em> hebst du den Filter wieder auf.</li><li>Jede Kachel zeigt Kategorie, Titel und Dauer. Ist ein Kurs für dich Pflicht, steht <em>Pflichtschulung</em> dabei.</li></ul><p>Ein Klick auf eine Kachel öffnet die <strong>Kursseite</strong> mit Beschreibung, Lernzielen, Inhalt und deinem Fortschritt.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Einen Kurs bearbeiten",
+      "lessons": [
+        {
+          "key": "demo:lw-aufbau",
+          "Title": "Aufbau eines Kurses",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Ein Kurs besteht aus <strong>Modulen</strong>, jedes Modul aus mehreren <strong>Lektionen</strong>.</p><h3>Schritt für Schritt</h3><p>Die Module werden nacheinander freigeschaltet: Erst wenn alle Lektionen eines Moduls erledigt sind, öffnet sich das nächste. Gesperrte Lektionen erkennst du am Schloss und am Hinweis <em>Gesperrt</em>. Innerhalb eines Moduls ist die Reihenfolge frei.</p><h3>Dein Fortschritt</h3><p>Rechts auf der Kursseite zeigt <em>Dein Fortschritt</em> den Anteil erledigter Lektionen und den Status: <em>Nicht begonnen</em>, <em>In Bearbeitung</em> oder <em>Erledigt</em>. Mit <strong>Kurs starten</strong> bzw. <strong>Fortsetzen</strong> springst du zur nächsten offenen Lektion.</p><p>Dein Fortschritt wird laufend gespeichert. Du kannst jederzeit aufhören und später – auch auf einem anderen Gerät – weitermachen.</p>"
+        },
+        {
+          "key": "demo:lw-lektionen",
+          "Title": "Lektionsarten",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Lektionen gibt es in verschiedenen Formen:</p><ul><li><strong>Text</strong> und <strong>Seite</strong> – zum Lesen.</li><li><strong>Video</strong> – wird direkt im Portal abgespielt.</li><li><strong>Datei</strong> – z. B. ein PDF oder eine Präsentation.</li><li><strong>Microsoft-Inhalt</strong> – Anleitungen aus Microsoft 365 Learning Pathways, oft in mehreren Schritten.</li><li><strong>SCORM</strong> – interaktive Trainings, die in einem eigenen Fenster laufen. Den Stand übernimmt das Portal automatisch; mit <em>Stand aktualisieren</em> holst du ihn sofort.</li><li><strong>Quiz</strong> – Fragen zum Gelernten, mehr dazu in der nächsten Lektion.</li></ul><p>Bei Text, Seite, Video und Datei bestätigst du am Ende mit <strong>Lektion abschliessen</strong>. Danach geht es mit <strong>Nächste Lektion</strong> weiter.</p>"
+        },
+        {
+          "key": "demo:lw-quiz",
+          "Title": "Quiz und Prüfungen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 3,
+          "LmsInhalt": "<p>Ein Quiz ist erledigt, wenn du es <strong>bestanden</strong> hast. Die nötige Punktzahl steht auf der Kursseite unter <em>Bestanden ab</em>.</p><h3>So läuft ein Versuch</h3><ol><li>Fragen beantworten – bei manchen Fragen sind mehrere Antworten richtig.</li><li><strong>Antworten prüfen</strong> wählen.</li><li>Du siehst dein Ergebnis in Prozent und ob du bestanden hast.</li></ol><h3>Nicht bestanden?</h3><p>Dann startest du einen <strong>neuen Versuch mit neuen Fragen</strong>. Die Fragen werden aus einem grösseren Fragepool gezogen und gemischt – Auswendiglernen der Reihenfolge hilft also nicht. Wie viele Versuche du noch hast, steht unter dem Ergebnis.</p><p>Sind alle Versuche aufgebraucht, meldest du dich bei der verantwortlichen Stelle – sie steht auf der Kursseite unter <em>Kursinfos</em>.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Pflichtschulungen und Zertifikate",
+      "lessons": [
+        {
+          "key": "demo:lw-pflicht",
+          "Title": "Pflichtschulungen und Fristen",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Manche Kurse sind für bestimmte Gruppen <strong>Pflicht</strong>. Die Zuweisung erfolgt automatisch über deine Gruppenzugehörigkeit in Microsoft 365.</p><ul><li>Ab der Zuweisung läuft eine <strong>Frist</strong>. Sie steht beim Kurs als <em>Fällig …</em>.</li><li>Ist die Frist abgelaufen, wechselt der Status auf <strong>Überfällig</strong>.</li><li>Wird ein Kurs inhaltlich überarbeitet, kann eine <strong>neue Version</strong> verlangen, dass du ihn erneut absolvierst.</li></ul><p>Tipp: Plane Pflichtschulungen früh ein – die meisten dauern weniger als eine Stunde und lassen sich in Etappen erledigen.</p>"
+        },
+        {
+          "key": "demo:lw-zertifikate",
+          "Title": "Zertifikate",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Hast du alle Lektionen eines Kurses erledigt, erhältst du ein <strong>Zertifikat als PDF</strong>.</p><ul><li>Unter <strong>Zertifikate</strong> findest du alle deine Zertifikate mit <em>PDF herunterladen</em>.</li><li>Manche Zertifikate sind nur eine bestimmte Zeit gültig, z. B. 12 Monate. Das Ablaufdatum steht als <em>Gültig bis …</em>.</li><li>Läuft ein Zertifikat einer Pflichtschulung ab, wird der Kurs wieder fällig.</li></ul>"
+        },
+        {
+          "key": "demo:lw-team",
+          "Title": "Für Vorgesetzte: Mein Team",
+          "LmsTyp": "Text",
+          "LmsDauerMin": 2,
+          "LmsInhalt": "<p>Bist du Vorgesetzte oder Vorgesetzter, siehst du den Bereich <strong>Mein Team</strong>. Er zeigt den Stand der Pflichtschulungen deiner <strong>direkt unterstellten</strong> Mitarbeitenden, so wie sie in Microsoft 365 hinterlegt sind.</p><ul><li>Pro Person: Kurs, Status, Frist und Abschlussdatum.</li><li>Filter <em>Nur offene anzeigen</em> und Suche nach Personen.</li><li><em>Als CSV exportieren</em> für eigene Auswertungen.</li></ul><p><strong>Bewusst nicht sichtbar</strong> sind Punktzahlen und Anzahl Versuche. Es geht um die Erfüllung der Pflicht, nicht um Leistungskontrolle.</p>"
+        }
+      ]
+    },
+    {
+      "Title": "Abschluss",
+      "lessons": [
+        {
+          "key": "demo:lw-quiz-abschluss",
+          "Title": "Kurzes Quiz",
+          "LmsTyp": "Quiz",
+          "LmsDauerMin": 4,
+          "LmsAnzahlFragen": 5,
+          "LmsMaxVersuche": 3,
+          "LmsMischen": true,
+          "LmsInhalt": "<p>Fünf Fragen zum Rundgang. Bestanden ab 70 %, du hast drei Versuche.</p>",
+          "questions": [
+            {
+              "Title": "Wann wird das nächste Modul eines Kurses freigeschaltet?",
+              "answers": [
+                "Sobald du die erste Lektion geöffnet hast",
+                "Wenn alle Lektionen des vorherigen Moduls erledigt sind",
+                "Nach einer festen Wartezeit von einem Tag"
+              ],
+              "correct": "2",
+              "pool": "Kurs"
+            },
+            {
+              "Title": "Wie schliesst du eine Text- oder Video-Lektion ab?",
+              "answers": [
+                "Mit «Lektion abschliessen»",
+                "Sie wird beim Öffnen automatisch erledigt",
+                "Über eine E-Mail an die verantwortliche Stelle"
+              ],
+              "correct": "1",
+              "pool": "Kurs"
+            },
+            {
+              "Title": "Du hast ein Quiz nicht bestanden. Was passiert beim nächsten Versuch?",
+              "answers": [
+                "Du bekommst genau dieselben Fragen in derselben Reihenfolge",
+                "Du bekommst neue, gemischte Fragen aus dem Fragepool",
+                "Das Quiz ist endgültig gesperrt"
+              ],
+              "correct": "2",
+              "pool": "Quiz"
+            },
+            {
+              "Title": "Wo siehst du, ab wie viel Prozent ein Kurs bestanden ist?",
+              "answers": [
+                "Auf der Kursseite unter «Bestanden ab»",
+                "Nur im Zertifikat",
+                "Nirgends, das ist geheim"
+              ],
+              "correct": "1",
+              "pool": "Quiz"
+            },
+            {
+              "Title": "Wie wird dir eine Pflichtschulung zugewiesen?",
+              "answers": [
+                "Du musst sie selbst im Katalog als Pflicht markieren",
+                "Automatisch über deine Gruppenzugehörigkeit in Microsoft 365",
+                "Per Telefon durch den Servicedesk"
+              ],
+              "correct": "2",
+              "pool": "Pflicht"
+            },
+            {
+              "Title": "Was bedeutet der Status «Überfällig»?",
+              "answers": [
+                "Der Kurs ist veraltet und wird gelöscht",
+                "Die Frist der Pflichtschulung ist abgelaufen",
+                "Du hast zu viele Versuche gebraucht"
+              ],
+              "correct": "2",
+              "pool": "Pflicht"
+            },
+            {
+              "Title": "Wo lädst du dein Zertifikat herunter?",
+              "answers": [
+                "Unter «Zertifikate» mit «PDF herunterladen»",
+                "Es kommt nur per Post",
+                "In der Liste «Kurse» auf der SharePoint-Website"
+              ],
+              "correct": "1",
+              "pool": "Zertifikate"
+            },
+            {
+              "Title": "Was sehen Vorgesetzte unter «Mein Team» bewusst nicht?",
+              "answers": [
+                "Den Status der Pflichtschulungen",
+                "Die Fristen",
+                "Punktzahlen und Anzahl Versuche"
+              ],
+              "correct": "3",
+              "pool": "Team"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
