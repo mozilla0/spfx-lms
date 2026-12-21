@@ -1,0 +1,252 @@
+#Requires -Version 7
+<#
+.SYNOPSIS
+    Legt die Function App für die Lernwerk-API an und deployt die API (Azure CLI).
+
+.DESCRIPTION
+    Idempotent. Legt an bzw. aktualisiert:
+    - Ressourcengruppe und Storage Account (Functions-Laufzeit und Tabellen des LMS)
+    - Hosting-Plan:
+        Dedicated (Standard): App Service Plan Linux, «Always On» – kein Kaltstart, fixe Monatskosten
+        WindowsConsumption:   Verbrauchsplan Windows – günstig, aber Kaltstart nach Leerlauf
+    - Function App (Node 24, Functions v4) mit systemzugewiesener Managed Identity
+    - App Settings inkl. erzeugter Secrets (werden nie überschrieben, wenn sie schon existieren)
+    - CORS für SharePoint
+    - Deployment der API aus dem Ordner api/ (Build in einem temporären Ordner)
+
+    Am Schluss gibt das Script die API-Adresse für das Webpart und die nächsten Befehle aus.
+
+    Benötigt: Azure CLI (az), Node.js 22+ und npm. Rechte: Mitwirkender auf Abonnement oder Ressourcengruppe.
+
+.PARAMETER Name
+    Name der Function App, weltweit eindeutig, z. B. func-lernwerk-manavis.
+
+.PARAMETER SharePointHost
+    z. B. manavis.sharepoint.com – für CORS und die Site-ID.
+
+.PARAMETER SitePath
+    Pfad der Lernportal-Website, z. B. /sites/app-lms.
+
+.PARAMETER ApiAudience
+    Wert aus New-LmsApiApp.ps1 (LMS_API_AUDIENCE), z. B. api://lms-api,<App-ID>.
+
+.EXAMPLE
+    ./New-LmsFunctionApp.ps1 -SubscriptionId <id> -ResourceGroupName rg-lernwerk -Name func-lernwerk-manavis `
+        -TenantId <tenant-id> -ApiAudience 'api://lms-api,<app-id>' `
+        -SharePointHost manavis.sharepoint.com -SitePath /sites/app-lms -WhatIf
+#>
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)] [string] $SubscriptionId,
+    [Parameter(Mandatory)] [string] $ResourceGroupName,
+    [Parameter(Mandatory)] [ValidatePattern('^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$')] [string] $Name,
+    [Parameter(Mandatory)] [string] $TenantId,
+    [Parameter(Mandatory)] [string] $ApiAudience,
+    [Parameter(Mandatory)] [string] $SharePointHost,
+    [Parameter(Mandatory)] [string] $SitePath,
+    [string] $Location = 'switzerlandnorth',
+    [ValidateSet('Dedicated', 'WindowsConsumption')] [string] $Plan = 'Dedicated',
+    [string] $PlanSku = 'B1',
+    [string] $StorageAccountName,
+    [string] $SiteId,
+    [string] $AdminRole = 'LMS.Admin',
+    [string] $AuditArchiveUrl,
+    [string] $ApiPath = (Join-Path $PSScriptRoot '..' 'api'),
+    [switch] $SkipDeploy,
+    [string] $LogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "lms-functionapp-$(Get-Date -Format yyyyMMdd-HHmmss).log")
+)
+
+$ErrorActionPreference = 'Stop'
+$summary = [System.Collections.Generic.List[string]]::new()
+
+function Write-Log([string] $Message, [string] $Level = 'INFO') {
+    $line = "{0} [{1}] {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
+    Write-Host $line
+    Add-Content -Path $LogPath -Value $line -WhatIf:$false
+}
+
+# Azure CLI aufrufen; JSON-Ausgabe als Objekt. -AllowFail liefert $null statt Abbruch.
+function Invoke-Az([string[]] $Arguments, [switch] $AllowFail) {
+    $out = & az @Arguments --only-show-errors -o json 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        if ($AllowFail) { return $null }
+        throw "az $($Arguments[0..2] -join ' ') …: $($out | Out-String)"
+    }
+    $text = ($out | Out-String).Trim()
+    if ($text) { return $text | ConvertFrom-Json } else { return $null }
+}
+
+function New-Secret { [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48)) }
+
+try {
+    if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Azure CLI (az) fehlt: https://aka.ms/azcli' }
+    if (-not $StorageAccountName) {
+        $StorageAccountName = 'st' + ($Name -replace '[^a-z0-9]', '')
+        if ($StorageAccountName.Length -gt 24) { $StorageAccountName = $StorageAccountName.Substring(0, 24) }
+    }
+    if (-not $SkipDeploy -and -not (Test-Path (Join-Path $ApiPath 'package.json'))) {
+        throw "API-Ordner nicht gefunden: $ApiPath. Script aus dem geklonten Repo starten (provisioning/) oder -ApiPath angeben bzw. -SkipDeploy verwenden."
+    }
+
+    if (-not (Invoke-Az @('account', 'show') -AllowFail)) { & az login --tenant $TenantId | Out-Null }
+    Invoke-Az @('account', 'set', '--subscription', $SubscriptionId) | Out-Null
+    Write-Log "Abonnement $SubscriptionId, Ressourcengruppe $ResourceGroupName, Region $Location, Plan $Plan."
+
+    # --- Ressourcengruppe und Storage -----------------------------------------
+    if (-not (Invoke-Az @('group', 'show', '-n', $ResourceGroupName) -AllowFail)) {
+        if ($PSCmdlet.ShouldProcess($ResourceGroupName, 'Ressourcengruppe anlegen')) {
+            Invoke-Az @('group', 'create', '-n', $ResourceGroupName, '-l', $Location) | Out-Null
+            $summary.Add("Ressourcengruppe $ResourceGroupName")
+        }
+    }
+    if (-not (Invoke-Az @('storage', 'account', 'show', '-g', $ResourceGroupName, '-n', $StorageAccountName) -AllowFail)) {
+        if ($PSCmdlet.ShouldProcess($StorageAccountName, 'Storage Account anlegen')) {
+            Invoke-Az @('storage', 'account', 'create', '-g', $ResourceGroupName, '-n', $StorageAccountName, '-l', $Location,
+                '--sku', 'Standard_LRS', '--kind', 'StorageV2', '--min-tls-version', 'TLS1_2',
+                '--allow-blob-public-access', 'false', '--https-only', 'true') | Out-Null
+            $summary.Add("Storage Account $StorageAccountName")
+            Write-Log "Storage Account $StorageAccountName angelegt."
+        }
+    }
+
+    # --- Plan und Function App ------------------------------------------------
+    $app = Invoke-Az @('functionapp', 'show', '-g', $ResourceGroupName, '-n', $Name) -AllowFail
+    if (-not $app) {
+        if ($PSCmdlet.ShouldProcess($Name, "Function App ($Plan, Node 24) anlegen")) {
+            $create = @('functionapp', 'create', '-g', $ResourceGroupName, '-n', $Name, '--storage-account', $StorageAccountName,
+                '--runtime', 'node', '--runtime-version', '24', '--functions-version', '4')
+            if ($Plan -eq 'Dedicated') {
+                $planName = "asp-$Name"
+                if (-not (Invoke-Az @('appservice', 'plan', 'show', '-g', $ResourceGroupName, '-n', $planName) -AllowFail)) {
+                    Invoke-Az @('appservice', 'plan', 'create', '-g', $ResourceGroupName, '-n', $planName, '-l', $Location, '--is-linux', '--sku', $PlanSku) | Out-Null
+                    $summary.Add("App Service Plan $planName ($PlanSku)")
+                }
+                $create += @('--plan', $planName, '--os-type', 'Linux')
+            }
+            else {
+                $create += @('--consumption-plan-location', $Location, '--os-type', 'Windows')
+            }
+            $app = Invoke-Az $create
+            $summary.Add("Function App $Name")
+            Write-Log "Function App $Name angelegt."
+        }
+    }
+    else {
+        Write-Log "Function App $Name existiert bereits."
+    }
+
+    if (-not $app) { Write-Log 'Vorschau beendet (Function App existiert noch nicht).'; return }
+
+    if ($Plan -eq 'Dedicated' -and $PSCmdlet.ShouldProcess($Name, 'Always On aktivieren, HTTPS erzwingen, FTP aus')) {
+        Invoke-Az @('functionapp', 'config', 'set', '-g', $ResourceGroupName, '-n', $Name, '--always-on', 'true', '--ftps-state', 'Disabled', '--min-tls-version', '1.2') | Out-Null
+        Invoke-Az @('functionapp', 'update', '-g', $ResourceGroupName, '-n', $Name, '--set', 'httpsOnly=true') | Out-Null
+    }
+
+    # --- Managed Identity ------------------------------------------------------
+    $identity = Invoke-Az @('functionapp', 'identity', 'show', '-g', $ResourceGroupName, '-n', $Name) -AllowFail
+    if (-not $identity -or -not $identity.principalId) {
+        if ($PSCmdlet.ShouldProcess($Name, 'Managed Identity aktivieren')) {
+            $identity = Invoke-Az @('functionapp', 'identity', 'assign', '-g', $ResourceGroupName, '-n', $Name)
+            $summary.Add('Managed Identity')
+        }
+    }
+    $principalId = $identity.principalId
+    $miAppId = (Invoke-Az @('ad', 'sp', 'show', '--id', $principalId) -AllowFail).appId
+
+    # --- App Settings ----------------------------------------------------------
+    $existing = @{}
+    foreach ($s in (Invoke-Az @('functionapp', 'config', 'appsettings', 'list', '-g', $ResourceGroupName, '-n', $Name))) { $existing[$s.name] = $s.value }
+
+    if (-not $SiteId) {
+        $site = Invoke-Az @('rest', '--method', 'get', '--url', "https://graph.microsoft.com/v1.0/sites/${SharePointHost}:$($SitePath)?`$select=id") -AllowFail
+        if ($site) { $SiteId = $site.id } elseif ($existing['LMS_SITE_ID']) { $SiteId = $existing['LMS_SITE_ID'] }
+        else { Write-Log 'Site-ID konnte nicht ermittelt werden. Mit -SiteId angeben (siehe docs/einrichtung.md).' 'WARN' }
+    }
+
+    $conn = (Invoke-Az @('storage', 'account', 'show-connection-string', '-g', $ResourceGroupName, '-n', $StorageAccountName)).connectionString
+    $portal = "https://$SharePointHost$SitePath"
+    $settings = [ordered]@{
+        LMS_TENANT_ID         = $TenantId
+        LMS_API_AUDIENCE      = $ApiAudience
+        LMS_ADMIN_ROLE        = $AdminRole
+        LMS_TABLES_CONNECTION = $conn
+        LMS_PORTAL_URL        = $portal
+        WEBSITE_TIME_ZONE     = $(if ($Plan -eq 'Dedicated') { 'Europe/Zurich' } else { 'W. Europe Standard Time' })
+    }
+    if ($SiteId) { $settings['LMS_SITE_ID'] = $SiteId }
+    if ($AuditArchiveUrl) { $settings['LMS_AUDIT_ARCHIVE_URL'] = $AuditArchiveUrl }
+    # Secrets nur beim ersten Mal erzeugen: ein neues Pseudonym-Secret würde bestehende SCORM-Registrierungen entwerten
+    foreach ($secretName in 'LMS_PSEUDONYM_SECRET', 'SCORM_WEBHOOK_SECRET') {
+        if (-not $existing[$secretName]) { $settings[$secretName] = New-Secret }
+    }
+    $changed = @($settings.Keys | Where-Object { $existing[$_] -ne $settings[$_] })
+    if ($changed.Count -gt 0 -and $PSCmdlet.ShouldProcess($Name, "App Settings setzen: $($changed -join ', ')")) {
+        $pairs = @($changed | ForEach-Object { "$_=$($settings[$_])" })
+        Invoke-Az (@('functionapp', 'config', 'appsettings', 'set', '-g', $ResourceGroupName, '-n', $Name, '--settings') + $pairs) | Out-Null
+        $summary.Add("App Settings: $($changed -join ', ')")
+        Write-Log "App Settings gesetzt: $($changed -join ', ')."
+    }
+
+    # --- CORS ------------------------------------------------------------------
+    $origin = "https://$SharePointHost"
+    $cors = Invoke-Az @('functionapp', 'cors', 'show', '-g', $ResourceGroupName, '-n', $Name) -AllowFail
+    if (-not ($cors.allowedOrigins -contains $origin) -and $PSCmdlet.ShouldProcess($Name, "CORS für $origin")) {
+        Invoke-Az @('functionapp', 'cors', 'add', '-g', $ResourceGroupName, '-n', $Name, '--allowed-origins', $origin) | Out-Null
+        $summary.Add("CORS $origin")
+    }
+
+    # --- Deployment ------------------------------------------------------------
+    if (-not $SkipDeploy -and $PSCmdlet.ShouldProcess($Name, "API aus $ApiPath bauen und deployen")) {
+        $apiFull = (Resolve-Path $ApiPath).Path
+        $work = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-api-$(Get-Random)"
+        New-Item -ItemType Directory -Path $work | Out-Null
+        try {
+            Get-ChildItem $apiFull -Force | Where-Object { $_.Name -notin 'node_modules', 'dist', 'local.settings.json' } |
+                Copy-Item -Destination $work -Recurse
+            Push-Location $work
+            & npm ci --no-audit --no-fund | Out-Null; if ($LASTEXITCODE) { throw 'npm ci fehlgeschlagen' }
+            & npm run build | Out-Null; if ($LASTEXITCODE) { throw 'Build fehlgeschlagen' }
+            & npm prune --omit=dev | Out-Null
+            $zip = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-api-$(Get-Date -Format yyyyMMddHHmmss).zip"
+            Compress-Archive -Path (Join-Path $work 'dist'), (Join-Path $work 'node_modules'), (Join-Path $work 'host.json'), (Join-Path $work 'package.json') -DestinationPath $zip
+            Pop-Location
+            Write-Log "Paket gebaut: $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB). Deploy …"
+            Invoke-Az @('functionapp', 'deployment', 'source', 'config-zip', '-g', $ResourceGroupName, '-n', $Name, '--src', $zip, '--build-remote', 'false') | Out-Null
+            $summary.Add('API deployt')
+            Write-Log 'API deployt.'
+        }
+        finally {
+            if ((Get-Location).Path -eq $work) { Pop-Location }
+            Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    # --- Kontrolle und Ausgabe --------------------------------------------------
+    $hostName = (Invoke-Az @('functionapp', 'show', '-g', $ResourceGroupName, '-n', $Name)).defaultHostName
+    $apiUrl = "https://$hostName/api"
+    if (-not $SkipDeploy -and -not $WhatIfPreference) {
+        Start-Sleep -Seconds 20
+        try {
+            Invoke-WebRequest -Uri "$apiUrl/me/dashboard" -Method Get -SkipHttpErrorCheck -TimeoutSec 60 | ForEach-Object {
+                if ($_.StatusCode -eq 401) { Write-Log 'Kontrolle: API antwortet (401 ohne Token, wie erwartet).' }
+                else { Write-Log "Kontrolle: API antwortet mit HTTP $($_.StatusCode). Logs im Portal prüfen." 'WARN' }
+            }
+        }
+        catch { Write-Log "Kontrolle: API noch nicht erreichbar ($($_.Exception.Message)). In ein paar Minuten erneut versuchen." 'WARN' }
+    }
+
+    Write-Log ''
+    Write-Log 'Webpart (Eigenschaftenbereich):'
+    Write-Log "  API-Adresse             = $apiUrl"
+    Write-Log 'Nächste Schritte:'
+    Write-Log "  1. ./New-LmsApiApp.ps1 -TenantId $TenantId -FunctionPrincipalId $principalId"
+    Write-Log "  2. ./New-LmsLists.ps1 -SiteUrl $portal -ClientId <PnP-App-ID> -Tenant <tenant> -ApiAppId $miAppId"
+}
+catch {
+    Write-Log $_.Exception.Message 'ERROR'
+    throw
+}
+finally {
+    $done = if ($summary.Count) { $summary -join '; ' } else { 'keine Änderungen' }
+    Write-Log "Zusammenfassung: $done. Log: $LogPath"
+}

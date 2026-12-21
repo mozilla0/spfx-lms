@@ -9,7 +9,7 @@ SCORM-Pakete über einen externen SCORM-Dienst.
 | Teil | Ordner | Technik |
 |---|---|---|
 | Oberfläche | [`spfx/`](spfx/) | SPFx 1.24.2, React 18, Fluent UI 8, Heft |
-| Backend | [`api/`](api/) | Azure Functions v4, Node 22, TypeScript, Table Storage |
+| Backend | [`api/`](api/) | Azure Functions v4, Node 24, TypeScript, Table Storage |
 | Einrichtung | [`provisioning/`](provisioning/) | PowerShell 7, PnP.PowerShell |
 | Doku | [`docs/`](docs/) | Architektur und Einrichtung |
 | Demo-Inhalt | [`demo/`](demo/) | Kurs «Security Awareness für Microsoft 365» mit Video, Quiz und Prüfung |
