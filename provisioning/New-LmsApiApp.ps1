@@ -2,7 +2,7 @@
 #Requires -Modules Microsoft.Graph.Authentication, Microsoft.Graph.Applications, Microsoft.Graph.Groups
 <#
 .SYNOPSIS
-    Richtet die App-Registrierung «lms-api» für die Lernwerk-API in Entra ID ein – inkl. Logo.
+    Richtet die App-Registrierung «lms-api» für die LMS-API in Entra ID ein – inkl. Logo.
 
 .DESCRIPTION
     Idempotent. Legt an bzw. aktualisiert:
@@ -29,7 +29,7 @@
     UPNs, die in die Admin-Gruppe aufgenommen werden, z. B. 'anna@contoso.ch','ben@contoso.ch'.
 
 .PARAMETER LogoPath
-    PNG, max. 100 KB; empfohlen 240×240. Standard: assets/lernwerk-logo.png neben dem Script.
+    PNG, max. 100 KB; empfohlen 240×240. Standard: assets/lms-logo.png neben dem Script.
 
 .EXAMPLE
     ./New-LmsApiApp.ps1 -TenantId contoso.onmicrosoft.com -WhatIf
@@ -46,7 +46,7 @@ param(
     [Parameter(Mandatory)] [string] $TenantId,
     [string] $DisplayName = 'lms-api',
     [string] $IdentifierUri = 'api://lms-api',
-    [string] $LogoPath = (Join-Path $PSScriptRoot 'assets' 'lernwerk-logo.png'),
+    [string] $LogoPath = (Join-Path $PSScriptRoot 'assets' 'lms-logo.png'),
     [string] $AdminGroupName = 'SG-LMS-Admins',
     [string] $AdminGroupId,
     [string[]] $AdminMembers = @(),
@@ -108,7 +108,7 @@ try {
             return
         }
         $app = New-MgApplication -DisplayName $DisplayName -SignInAudience AzureADMyOrg `
-            -Description 'API des Lernportals Lernwerk (SharePoint): Fortschritt, Quiz, Zertifikate, Zuweisungen.' `
+            -Description 'API des Lernportals (SharePoint): Fortschritt, Quiz, Zertifikate, Zuweisungen.' `
             -Notes 'Angelegt mit provisioning/New-LmsApiApp.ps1 (github.com/mozilla0/spfx-lms)'
         $summary.Add("App-Registrierung $DisplayName angelegt")
         Write-Log "App-Registrierung angelegt: App-ID $($app.AppId)."
@@ -133,16 +133,16 @@ try {
                 Value                   = 'user_impersonation'
                 Type                    = 'User'
                 IsEnabled               = $true
-                AdminConsentDisplayName = 'Lernwerk im Namen des Benutzers verwenden'
-                AdminConsentDescription = 'Erlaubt dem Lernportal Lernwerk, im Namen der angemeldeten Person auf die LMS-API zuzugreifen.'
-                UserConsentDisplayName  = 'Lernwerk verwenden'
+                AdminConsentDisplayName = 'LMS im Namen des Benutzers verwenden'
+                AdminConsentDescription = 'Erlaubt dem Lernportal, im Namen der angemeldeten Person auf die LMS-API zuzugreifen.'
+                UserConsentDisplayName  = 'LMS verwenden'
                 UserConsentDescription  = 'Erlaubt dem Lernportal, deinen Lernfortschritt zu lesen und zu speichern.'
             })
     }
     $appRoles = @($otherRoles) + @(@{
             Id                 = $roleId
             Value              = 'LMS.Admin'
-            DisplayName        = 'Lernwerk-Administration'
+            DisplayName        = 'LMS-Administration'
             Description        = 'Darf SCORM-Pakete importieren und Auswertungen sowie das Audit-Log abrufen.'
             AllowedMemberTypes = @('User')
             IsEnabled          = $true
@@ -198,7 +198,7 @@ try {
             $nick = ($AdminGroupName -replace '[^A-Za-z0-9\-_.]', '')
             $group = Invoke-WithRetry {
                 New-MgGroup -DisplayName $AdminGroupName -MailEnabled:$false -MailNickname $nick -SecurityEnabled `
-                    -Description 'Administration des Lernportals Lernwerk (Rolle LMS.Admin der App lms-api)' `
+                    -Description 'Administration des Lernportals (Rolle LMS.Admin der App lms-api)' `
                     -AdditionalProperties @{ 'owners@odata.bind' = @("https://graph.microsoft.com/v1.0/users/$($me.Id)") }
             }
             $summary.Add("Gruppe $AdminGroupName angelegt")

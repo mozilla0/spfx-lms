@@ -1,6 +1,6 @@
 # Einrichtung
 
-> **Fertige Pakete:** Unter *Releases* auf GitHub liegen `lernwerk.sppkg` und `lernwerk-api.zip` zum Herunterladen – sie werden beim Veröffentlichen eines Releases automatisch gebaut.
+> **Fertige Pakete:** Unter *Releases* auf GitHub liegen `lms.sppkg` und `lms-api.zip` zum Herunterladen – sie werden beim Veröffentlichen eines Releases automatisch gebaut.
 
 ## 1. App-Registrierung für die API
 
@@ -42,8 +42,8 @@ Benötigt die Module `Microsoft.Graph.Authentication`, `Microsoft.Graph.Applicat
 ```
 
 Die Namen folgen der Azure-Konvention `<typ>-<workload>-<umgebung>-<region>-<instanz>`:
-`rg-lernwerk-prod-chno-001`, `func-lernwerk-prod-chno-001`, `asp-lernwerk-prod-chno-001` und
-`stlernwerkprodchno001`. Anpassen mit `-Environment`, `-RegionCode` und `-Instance`, einzeln
+`rg-lms-prod-chno-001`, `func-lms-prod-chno-001`, `asp-lms-prod-chno-001` und
+`stlmsprodchno001`. Anpassen mit `-Environment`, `-RegionCode` und `-Instance`, einzeln
 überschreiben mit `-ResourceGroupName`, `-Name`, `-PlanName` und `-StorageAccountName`.
 
 Standard ist **Flex Consumption auf Linux, ohne «Always Ready»**: Ohne Aufrufe entstehen keine Kosten
@@ -103,7 +103,7 @@ cd spfx && npm ci && npm run build
    (`Add-PnPApp -Path ./spfx-lms.sppkg -Scope Tenant -Publish -Overwrite`).
 2. API-Zugriff genehmigen: SharePoint Admin Center › Erweitert › API-Zugriff › «lms-api / user_impersonation»
    (oder `Approve-PnPTenantServicePrincipalPermissionRequest`).
-3. Webpart «Lernwerk» auf einer Seite einfügen (am besten eine Seite mit Layout «Ganze Seite»)
+3. Webpart «LMS» auf einer Seite einfügen (am besten eine Seite mit Layout «Ganze Seite»)
    und im Eigenschaftenbereich eintragen:
    - API-Adresse: `https://<function-app>.azurewebsites.net/api`
    - App-ID-URI: `api://lms-api`
@@ -187,7 +187,7 @@ Am einfachsten mit dem Script:
 ./provisioning/Set-LmsCertificateBranding.ps1 -SiteUrl https://contoso.sharepoint.com/sites/app-lms `
     -ClientId <pnp-app-id> -Tenant contoso.onmicrosoft.com `
     -LogoPath ./logo.png -BackgroundPath ./hintergrund.jpg `
-    -FunctionAppName func-lernwerk-prod-chno-001 -ResourceGroupName rg-lernwerk-prod-chno-001 `
+    -FunctionAppName func-lms-prod-chno-001 -ResourceGroupName rg-lms-prod-chno-001 `
     -Accent '#3D5F82' -Issuer 'Contoso AG' -WhatIf
 ```
 

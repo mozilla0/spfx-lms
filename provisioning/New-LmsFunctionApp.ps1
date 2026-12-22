@@ -1,7 +1,7 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Legt die Function App für die Lernwerk-API an und deployt die API (Azure CLI).
+    Legt die Function App für die LMS-API an und deployt die API (Azure CLI).
 
 .DESCRIPTION
     Idempotent. Legt an bzw. aktualisiert:
@@ -16,7 +16,7 @@
     - Function App (Node 24, Functions v4) mit systemzugewiesener Managed Identity
     - App Settings inkl. erzeugter Secrets (werden nie überschrieben, wenn sie schon existieren)
     - CORS für SharePoint
-    - Deployment der API: fertiges Paket lernwerk-api.zip neben dem Script
+    - Deployment der API: fertiges Paket lms-api.zip neben dem Script
       oder Build aus dem Ordner api/ in einem temporären Ordner
 
     Am Schluss gibt das Script die API-Adresse für das Webpart und die nächsten Befehle aus.
@@ -25,8 +25,8 @@
 
 .PARAMETER Workload
     Namen nach Azure-Konvention (Cloud Adoption Framework): <typ>-<workload>-<umgebung>-<region>-<instanz>.
-    Standard ergibt rg-lernwerk-prod-chno-001, func-lernwerk-prod-chno-001, asp-lernwerk-prod-chno-001
-    und stlernwerkprodchno001. Mit -Environment, -RegionCode und -Instance anpassen oder mit
+    Standard ergibt rg-lms-prod-chno-001, func-lms-prod-chno-001, asp-lms-prod-chno-001
+    und stlmsprodchno001. Mit -Environment, -RegionCode und -Instance anpassen oder mit
     -ResourceGroupName, -Name, -PlanName und -StorageAccountName einzeln überschreiben.
 
 .PARAMETER Name
@@ -49,7 +49,7 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)] [string] $SubscriptionId,
-    [ValidatePattern('^[a-z0-9]{2,12}$')] [string] $Workload = 'lernwerk',
+    [ValidatePattern('^[a-z0-9]{2,12}$')] [string] $Workload = 'lms',
     [ValidateSet('prod', 'test', 'dev')] [string] $Environment = 'prod',
     [ValidatePattern('^[a-z]{2,6}$')] [string] $RegionCode = 'chno',
     [ValidatePattern('^\d{3}$')] [string] $Instance = '001',
@@ -68,7 +68,7 @@ param(
     [string] $SiteId,
     [string] $AdminRole = 'LMS.Admin',
     [string] $AuditArchiveUrl,
-    [string] $PackagePath = (Join-Path $PSScriptRoot 'lernwerk-api.zip'),
+    [string] $PackagePath = (Join-Path $PSScriptRoot 'lms-api.zip'),
     [string] $ApiPath = (Join-Path $PSScriptRoot '..' 'api'),
     [switch] $SkipDeploy,
     [string] $LogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "lms-functionapp-$(Get-Date -Format yyyyMMdd-HHmmss).log")
@@ -110,7 +110,7 @@ try {
     Write-Log "Namen: $ResourceGroupName, $Name, $PlanName, $StorageAccountName."
     $usePackage = Test-Path $PackagePath -PathType Leaf
     if (-not $SkipDeploy -and -not $usePackage -and -not (Test-Path (Join-Path $ApiPath 'package.json'))) {
-        throw "Weder API-Paket ($PackagePath) noch API-Ordner ($ApiPath) gefunden. lernwerk-api.zip neben das Script legen, -PackagePath oder -ApiPath angeben oder -SkipDeploy verwenden."
+        throw "Weder API-Paket ($PackagePath) noch API-Ordner ($ApiPath) gefunden. lms-api.zip neben das Script legen, -PackagePath oder -ApiPath angeben oder -SkipDeploy verwenden."
     }
 
     if (-not (Invoke-Az @('account', 'show') -AllowFail)) { & az login --tenant $TenantId | Out-Null }
@@ -190,7 +190,7 @@ try {
                         }
                     )
                 }
-                $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-arm-$(Get-Random)"
+                $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "lms-arm-$(Get-Random)"
                 New-Item -ItemType Directory -Path $tmp -WhatIf:$false | Out-Null
                 try {
                     $templateFile = Join-Path $tmp 'template.json'
@@ -201,7 +201,7 @@ try {
                         contentVersion = '1.0.0.0'
                         parameters     = @{ storageConnection = @{ value = $conn0 } }
                     } | ConvertTo-Json -Depth 5 | Set-Content -Path $paramsFile -WhatIf:$false
-                    Invoke-Az @('deployment', 'group', 'create', '-g', $ResourceGroupName, '-n', "lernwerk-$(Get-Date -Format yyyyMMddHHmmss)",
+                    Invoke-Az @('deployment', 'group', 'create', '-g', $ResourceGroupName, '-n', "lms-$(Get-Date -Format yyyyMMddHHmmss)",
                         '--template-file', $templateFile, '--parameters', "@$paramsFile") | Out-Null
                 }
                 finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue -WhatIf:$false }
@@ -309,7 +309,7 @@ try {
     }
     elseif (-not $SkipDeploy -and -not $usePackage -and $PSCmdlet.ShouldProcess($Name, "API aus $ApiPath bauen und deployen")) {
         $apiFull = (Resolve-Path $ApiPath).Path
-        $work = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-api-$(Get-Random)"
+        $work = Join-Path ([System.IO.Path]::GetTempPath()) "lms-api-$(Get-Random)"
         New-Item -ItemType Directory -Path $work | Out-Null
         try {
             Get-ChildItem $apiFull -Force | Where-Object { $_.Name -notin 'node_modules', 'dist', 'local.settings.json' } |
@@ -318,7 +318,7 @@ try {
             & npm ci --no-audit --no-fund | Out-Null; if ($LASTEXITCODE) { throw 'npm ci fehlgeschlagen' }
             & npm run build | Out-Null; if ($LASTEXITCODE) { throw 'Build fehlgeschlagen' }
             & npm prune --omit=dev | Out-Null
-            $zip = Join-Path ([System.IO.Path]::GetTempPath()) "lernwerk-api-$(Get-Date -Format yyyyMMddHHmmss).zip"
+            $zip = Join-Path ([System.IO.Path]::GetTempPath()) "lms-api-$(Get-Date -Format yyyyMMddHHmmss).zip"
             Compress-Archive -Path (Join-Path $work 'dist'), (Join-Path $work 'node_modules'), (Join-Path $work 'host.json'), (Join-Path $work 'package.json') -DestinationPath $zip
             Pop-Location
             Write-Log "Paket gebaut: $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB). Deploy …"

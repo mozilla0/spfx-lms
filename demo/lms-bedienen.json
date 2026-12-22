@@ -1,8 +1,8 @@
 {
   "$comment": "Demo-Kurs: Bedienung des Lernportals. Import mit provisioning/Import-DemoContent.ps1. Korrekte Antworten 1-basiert.",
-  "image": "images/lernwerk-bedienen.png",
+  "image": "images/lms-bedienen.png",
   "course": {
-    "Title": "So nutzt du Lernwerk",
+    "Title": "So nutzt du das LMS",
     "LmsBeschreibung": "Ein kurzer Rundgang durch das Lernportal: Kurse finden, Lektionen bearbeiten, Quiz bestehen, Pflichtschulungen im Blick behalten und Zertifikate herunterladen.",
     "LmsLernziele": "Startseite und Kurskatalog nutzen\nEinen Kurs Schritt für Schritt bearbeiten\nQuiz und Prüfungen verstehen\nPflichtschulungen, Fristen und Zertifikate im Blick behalten",
     "LmsKategorie": "Anleitungen",
@@ -24,7 +24,7 @@
           "Title": "Die Startseite",
           "LmsTyp": "Text",
           "LmsDauerMin": 2,
-          "LmsInhalt": "<p>Lernwerk ist das Lernportal in SharePoint. Du meldest dich nicht separat an – das Portal kennt dich über dein Microsoft-365-Konto.</p><h3>Was du auf der Startseite siehst</h3><ul><li><strong>Begrüssung und Pflichtschulungen:</strong> Gleich unter deinem Namen steht, ob du offene Pflichtschulungen hast und wann die nächste Frist abläuft.</li><li><strong>Drei Kacheln:</strong> <em>Pflicht offen</em>, <em>In Bearbeitung</em> und <em>Zertifikate</em> zeigen deinen Stand auf einen Blick.</li><li><strong>Weiterlernen:</strong> Hast du einen Kurs angefangen, bringt dich dieser Bereich direkt zur nächsten offenen Lektion.</li><li><strong>Kurskatalog:</strong> Eine Auswahl der Kurse; mit <em>Alle anzeigen</em> öffnest du den ganzen Katalog.</li></ul><h3>Die Navigation</h3><p>Oben wechselst du zwischen <strong>Start</strong>, <strong>Kurskatalog</strong> und <strong>Zertifikate</strong>. Vorgesetzte sehen zusätzlich <strong>Mein Team</strong>, Verantwortliche für das Portal die <strong>Verwaltung</strong>.</p>"
+          "LmsInhalt": "<p>Das LMS ist das Lernportal in SharePoint. Du meldest dich nicht separat an – das Portal kennt dich über dein Microsoft-365-Konto.</p><h3>Was du auf der Startseite siehst</h3><ul><li><strong>Begrüssung und Pflichtschulungen:</strong> Gleich unter deinem Namen steht, ob du offene Pflichtschulungen hast und wann die nächste Frist abläuft.</li><li><strong>Drei Kacheln:</strong> <em>Pflicht offen</em>, <em>In Bearbeitung</em> und <em>Zertifikate</em> zeigen deinen Stand auf einen Blick.</li><li><strong>Weiterlernen:</strong> Hast du einen Kurs angefangen, bringt dich dieser Bereich direkt zur nächsten offenen Lektion.</li><li><strong>Kurskatalog:</strong> Eine Auswahl der Kurse; mit <em>Alle anzeigen</em> öffnest du den ganzen Katalog.</li></ul><h3>Die Navigation</h3><p>Oben wechselst du zwischen <strong>Start</strong>, <strong>Kurskatalog</strong> und <strong>Zertifikate</strong>. Vorgesetzte sehen zusätzlich <strong>Mein Team</strong>, Verantwortliche für das Portal die <strong>Verwaltung</strong>.</p>"
         },
         {
           "key": "demo:lw-katalog",

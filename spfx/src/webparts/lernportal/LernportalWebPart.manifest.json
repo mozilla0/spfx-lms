@@ -18,7 +18,7 @@
   "preconfiguredEntries": [{
     "groupId": "5c03119e-3074-46fd-976b-c60198311f70", // Advanced
     "group": { "default": "Advanced", "de-CH": "Erweitert" },
-    "title": { "default": "Lernwerk", "de-CH": "Lernwerk" },
+    "title": { "default": "LMS", "de-CH": "LMS" },
     "description": { "default": "Learning portal with courses, mandatory training, quizzes, certificates and SCORM", "de-CH": "Lernportal mit Kursen, Pflichtschulungen, Quiz, Zertifikaten und SCORM" },
     "officeFabricIconFontName": "Education",
     "properties": {

@@ -1,9 +1,9 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
   "solution": {
-    "name": "Lernwerk",
+    "name": "LMS",
     "id": "75c92b7d-74bb-4712-a487-ca4fe92b3e80",
-    "version": "1.1.20.0",
+    "version": "1.1.21.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -15,18 +15,18 @@
     },
     "metadata": {
       "shortDescription": {
-        "default": "Lernwerk – Lernportal für SharePoint Online"
+        "default": "LMS – Lernportal für SharePoint Online"
       },
       "longDescription": {
-        "default": "Lernwerk: Kurse, Pflichtschulungen mit Fristen, Quiz mit Fragepools, Zertifikate mit Kursversion, Audit-Log, Microsoft 365 Learning Pathways und SCORM – direkt in SharePoint Online."
+        "default": "LMS: Kurse, Pflichtschulungen mit Fristen, Quiz mit Fragepools, Zertifikate mit Kursversion, Audit-Log, Microsoft 365 Learning Pathways und SCORM – direkt in SharePoint Online."
       },
       "screenshotPaths": [],
       "videoUrl": ""
     },
     "features": [
       {
-        "title": "Lernwerk",
-        "description": "Aktiviert das Webpart «Lernwerk».",
+        "title": "LMS",
+        "description": "Aktiviert das Webpart «LMS».",
         "id": "70986384-3ea7-458d-a571-0987fd5b0af8",
         "version": "1.0.0.0"
       }
@@ -37,7 +37,7 @@
         "scope": "user_impersonation"
       }
     ],
-    "iconPath": "images/lernwerk-icon-dunkel.png"
+    "iconPath": "images/lms-icon-dunkel.png"
   },
   "paths": {
     "zippedPackage": "solution/spfx-lms.sppkg"

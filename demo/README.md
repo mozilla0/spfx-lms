@@ -3,7 +3,7 @@
 | Datei | Kurs | Kategorie | Umfang |
 |---|---|---|---|
 | `security-awareness-m365.json` | Security Awareness für Microsoft 365 | Sicherheit | Pflicht, 4 Module, 9 Lektionen, Video, 2 Quiz |
-| `lernwerk-bedienen.json` | So nutzt du Lernwerk | Anleitungen | freiwillig, 4 Module, 9 Lektionen, Quiz 5 aus 8 |
+| `lms-bedienen.json` | So nutzt du das LMS | Anleitungen | freiwillig, 4 Module, 9 Lektionen, Quiz 5 aus 8 |
 | `wissenswerk-bedienen.json` | So nutzt du Wissenswerk | Anleitungen | freiwillig, 4 Module, 9 Lektionen, Quiz 5 aus 8 |
 
 `Import-DemoContent.ps1` importiert alle Kursdateien in diesem Ordner; mit `-ContentPath` einzelne.

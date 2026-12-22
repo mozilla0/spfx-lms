@@ -7,7 +7,7 @@
 .DESCRIPTION
     Liest alle Kursdateien (*.json) neben dem Script bzw. im Repo unter demo/ und legt je Kurs
     Module, Lektionen und Quizfragen an. Enthalten sind «Security Awareness für Microsoft 365»,
-    «So nutzt du Lernwerk» und «So nutzt du Wissenswerk». Mit -ContentPath lassen sich einzelne
+    «So nutzt du das LMS» und «So nutzt du Wissenswerk». Mit -ContentPath lassen sich einzelne
     Dateien wählen. Kursbilder und Videos landen in der Bibliothek «Lernmedien».
 
     Ein Kurs wird am Titel erkannt. Existiert er schon, bricht das Script ab; mit -Replace wird

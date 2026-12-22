@@ -2,7 +2,7 @@
 #Requires -Modules PnP.PowerShell
 <#
 .SYNOPSIS
-    Gestaltet das Lernwerk-Zertifikat: Firmenlogo, Hintergrund, Farben und Aussteller.
+    Gestaltet das LMS-Zertifikat: Firmenlogo, Hintergrund, Farben und Aussteller.
 
 .DESCRIPTION
     Logo und Hintergrund werden in die Bibliothek «Lernmedien» (Ordner «Zertifikat») hochgeladen.
@@ -22,7 +22,7 @@
 
 .EXAMPLE
     ./Set-LmsCertificateBranding.ps1 -SiteUrl https://contoso.sharepoint.com/sites/app-lms -ClientId <id> -Tenant contoso.onmicrosoft.com `
-        -FunctionAppName func-lernwerk-prod-chno-001 -ResourceGroupName rg-lernwerk-prod-chno-001 `
+        -FunctionAppName func-lms-prod-chno-001 -ResourceGroupName rg-lms-prod-chno-001 `
         -Accent '#3D5F82' -TextColor '#14181D' -Issuer 'Contoso AG'
 
 .EXAMPLE

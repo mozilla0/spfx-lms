@@ -1,6 +1,6 @@
 # Lernportal – SPFx-Lösung
 
-SPFx 1.24.2 (Heft), React 18, Fluent UI 8. Ein Webpart «Lernwerk» mit den Ansichten Start,
+SPFx 1.24.2 (Heft), React 18, Fluent UI 8. Ein Webpart «LMS» mit den Ansichten Start,
 Kurskatalog, Kursübersicht, Kursplayer, Zertifikate und Verwaltung (SCORM-Import).
 
 ```bash

@@ -2,7 +2,7 @@
 
 ```
 SharePoint-Seite
-└── SPFx-Webpart «Lernwerk» (eine App mit Ansichten, Routing über #lms/…)
+└── SPFx-Webpart «LMS» (eine App mit Ansichten, Routing über #lms/…)
      ├── liest Kurse, Module, Lektionen ──────────► SharePoint-Listen (REST, Rechte des Benutzers)
      └── AadHttpClient (Token für api://lms-api) ─► Azure Functions «LMS-API»
                                                     ├── Table Storage: Fortschritt, Versuche, Zuweisungen
